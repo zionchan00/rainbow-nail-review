@@ -24,8 +24,19 @@ body{background:#21191f;color:#fff4f7}p,small,.muted,#draft{color:#e7d5de}
 button,select,input,textarea,summary,.button,details,.card{background:#332730;color:#ffccdf;border-color:#9a7d89}
 button.on,button.primary{background:#ffb4cc;color:#41162a}.plain,.back{background:transparent}
 }
+.controls,nav{display:flex;gap:6px}nav{margin-bottom:16px;flex-wrap:wrap}nav button{flex:1 1 6rem;font-size:1rem;padding:8px 4px}
+.roles,.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:10px;margin-bottom:18px}
+.role{margin:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:16px;min-height:135px}
+.role strong{font-size:1.2rem;margin:3px 0}.num{font:italic 1.15rem Georgia}.role small{line-height:1.35}
+.cue{padding:10px;margin:8px 0;border:1px solid #b096a1;border-radius:13px}
+.spot{color:#fff;background:#832c50;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.spot{animation:ring 1.8s 2}@keyframes ring{50%{box-shadow:0 0 0 5px #cd879577}}}
+.line{gap:4px;flex-wrap:wrap}.line em{margin-left:auto}.board section{padding:8px;border:1px solid #ae919a;border-radius:14px}
+@media(min-width:850px){body.work main{max-width:780px}body.tablet main{max-width:1120px}.split{display:flex;gap:16px}.split>div:first-child{flex:1}.split>div+div{flex:2}.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:460px){header .mini{padding:6px 9px}.brand .logo{font-size:1.2rem}.brand svg{width:28px}.roles{grid-template-columns:repeat(2,minmax(0,1fr))}.role{padding:11px}.role strong{font-size:1.05rem}}
+@media(max-width:345px){.roles{grid-template-columns:1fr}.role{min-height:0}.controls{margin-left:auto}}
 </style>
-<header><div class="brand"><svg width="40" height="42" viewBox="-30 -30 60 60" aria-hidden="true" id="flower"></svg><b class="logo">Rainbow Nail</b></div><button class="mini" id="zoom">大字版</button></header>
+<header><div class="brand"><svg width="40" height="42" viewBox="-30 -30 60 60" aria-hidden="true" id="flower"></svg><b class="logo">Rainbow Nail</b></div><div class="controls"><button class="mini" id="lang">English</button><button class="mini" id="zoom">大字版</button></div></header>
 <main id="app"></main><noscript>请在浏览器里打开，并允许网页使用 JavaScript。</noscript>
 <script>
 'use strict';
@@ -34,9 +45,9 @@ $('flower').innerHTML=['#bb5369','#dc775b','#e6ad56','#76a08b','#768db1','#99669
 let a={},safe=true,page='home',s={},seq=0,playing=false,part=0,timer,previous='',mark='',locked=false;
 try{a=JSON.parse(localStorage.getItem(key)||'{}');localStorage.setItem(key,JSON.stringify(a))}catch(e){safe=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(a));safe=true}catch(e){safe=false}if($('draft'))$('draft').textContent=saved()}
-function saved(){return safe?'已保存在这个浏览器里。换手机或换浏览器不会同步。':'浏览器无法保存。请在离开前复制或分享意见。'}
-function zoom(){document.documentElement.style.fontSize=a.large?'125%':'100%';$('zoom').textContent=a.large?'标准字':'大字版'}
-$('zoom').onclick=()=>{a.large=!a.large;zoom();save()};zoom()
+function saved(){return tr(safe?'已保存在这个浏览器里。换手机或换浏览器不会同步。':'浏览器无法保存。请在离开前复制或分享意见。')}
+function zoom(){document.documentElement.style.fontSize=a.large?'125%':'100%';$('zoom').textContent=tr(a.large?'标准字':'大字版')}
+$('zoom').onclick=()=>{a.large=!a.large;zoom();save()}
 const groups=['美甲全套和补甲','修补与卸甲','手足护理','附加项目','儿童项目','蜜蜡脱毛与染眉'];
 const names='水晶甲全套|水晶甲补甲|光疗甲全套（UV）|光疗甲补甲（UV）|太阳甲全套|太阳甲补甲|生物凝胶甲全套（Bio Gel）|生物凝胶甲补甲（Bio Gel）|蘸粉甲全套|蘸粉甲补甲|修补指甲|卸甲|普通修手|普通修脚|普通修手＋普通修脚|甲油胶修手（Shellac）|甲油胶修脚（Shellac）|甲油胶修手＋普通修脚|甲油胶修手＋甲油胶修脚|水疗修手|水疗修脚|水疗修手＋水疗修脚|手部换甲油|脚部换甲油|水晶甲彩绘|生物凝胶甲彩绘|法式设计|儿童修手|儿童修脚|儿童修手＋修脚|儿童手部换甲油|儿童脚部换甲油|眉毛＋上唇|眉毛|上唇|下巴|全脸|腋下|全臂|半臂|全腿|半腿|胸部|背部|比基尼线|巴西式脱毛|染眉'.split('|');
 const category=i=>[10,12,24,27,32,47].findIndex(n=>i<n),dur={0:60,1:60,6:75,7:75,12:20,13:30,14:75,15:60,17:90,18:135,24:15,25:5};
@@ -44,8 +55,7 @@ const B=(label,action,cls='')=>'<button type="button" class="'+cls+'" data-act="
 function area(k,label){return '<label>'+label+'<textarea data-k="'+k+'" rows="3" placeholder="可以用手机键盘上的麦克风说出想法">'+esc(a[k])+'</textarea></label>'}
 function select(k,label,options){return '<label>'+label+'<select data-k="'+k+'"><option value="">请选择</option>'+options.map(x=>'<option '+(a[k]===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'}
 function note(id,label){return '<details><summary>这里有点不顺手？写下来</summary>'+area(id,label)+'<p id="draft">'+saved()+'</p>'+B('整理意见并分享','export')+'</details>'}
-function display(t,home=true){document.body.className=page;app.innerHTML=(home?B('‹ 回到首页','home','back'):'')+t;window.scrollTo(0,0);const h=app.querySelector('h1');if(h){h.tabIndex=-1;h.className='focus';h.focus({preventScroll:true})}}
-function home(){page='home';display('<section class="hero">'+tag('万锦店　·　预约试用版')+title('妈妈，帮我试试<br>这样预约顺手吗？')+para('先当一次客人。你可以放心点，不会真的预约、打电话或发短信。')+P('▶　看普通话讲解','film')+B('直接试一次预约','start0')+'</section>'+'<details><summary>想先自己试？给你一个小任务</summary>'+para('假设你和朋友明天都要做普通修脚，想同时开始。试着约好两个人，再把时间改到下午。哪一步需要我帮忙？')+B('从头试一次','start0')+'</details>'+line('换个情况试试','cases','熟客、两人同行、改时间、断网等')+line('核对店里的项目','menu',count()+' / 47 项已核对')+line('回答几个问题','questions','预约规则、店里怎么安排、哪些地方要改')+line('整理意见并分享','export','可以分几次发给我')+area('general','想直接跟我说的话')+'<p id="draft">'+saved()+'</p>'+para('正式版给客人看的是英文。这里用中文方便你试。请不要填写真实客人的资料。'),false)}
+function display(t,home=true){document.body.className=page==='work'&&role===3?'work tablet':page;app.innerHTML=(home?B('‹ 回到首页','home','back'):'')+t;translate(app);window.scrollTo(0,0);const h=app.querySelector('h1');if(h){h.tabIndex=-1;h.className='focus';h.focus({preventScroll:true})}}
 const film=
 [
 ["第一次预约","从地图进入","妈妈，假设你是第一次来的客人。从地图点进来，先看看项目和时间对不对。","预约到店","普通修手 · 20 分钟|1 位 · 不指定美甲师|今天    明天    更多日期|上午 10:00   上午 10:15|上午 10:30   上午 10:45",3],
@@ -63,26 +73,65 @@ const film=
 ["轮到你试了","把意见发给我","现在请自己试一次。哪里不顺手，随时写下来。最后点整理意见，选微信或短信，发给我就好。","想先试哪一个？","第一次预约|熟客再约|时间被订走|核对店里的项目|整理意见并分享",0]
 ]
 ;
-function stop(){seq++;clearTimeout(timer);playing=false;if($('movie'))$('movie').pause();if(window.speechSynthesis)speechSynthesis.cancel();if($('play'))$('play').textContent='继续讲解'}
-function scene(i,auto){
- stop();part=i;const v=$('movie'),stamp=seq;try{v.currentTime=8*i}catch(e){} $('chap').value=String(i);
- $('capt').textContent=film[i][2];$('play').textContent=auto?'暂停':'播放讲解';$('voice').textContent='';
- if(!auto)return;
- playing=true;let ok=false,ended=false;
- function next(){if(seq!==stamp||!playing)return;if(i===12){stop();part=0;$('play').textContent='重新播放';return}scene(i+1,true)}
- function fallback(){if(seq!==stamp)return;$('voice').textContent='没有听到普通话？请看中文字幕。';clearTimeout(timer);timer=setTimeout(next,11000)}
- v.ontimeupdate=()=>{if(v.currentTime>=8*i+7.55)v.pause()};
- try{v.playbackRate=.72;let pr=v.play();if(pr)pr.catch(()=>{if(seq===stamp)$('voice').textContent='请看下方讲解文字。'})}catch(e){}
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return fallback()
- const u=new SpeechSynthesisUtterance(film[i][2]);u.lang='zh-CN';u.rate=.94;let voice=speechSynthesis.getVoices().find(x=>/^zh[-_]CN/i.test(x.lang));if(voice)u.voice=voice;
- u.onstart=()=>{if(seq!==stamp)return;ok=true;clearTimeout(timer);timer=setTimeout(next,30000)};
- u.onend=()=>{if(seq!==stamp||ended)return;ended=true;clearTimeout(timer);timer=setTimeout(next,ok?900:11000)};
- u.onerror=fallback;timer=setTimeout(()=>{if(!ok)fallback()},3000);speechSynthesis.speak(u)
+const englishFilm=[
+['First visit','From Maps','Pick the service and time first. You don’t need an account.','Book a visit','Regular manicure · 20 min|1 guest · Any technician|Today   Tomorrow   More dates|10:00 AM   10:15 AM|10:30 AM   10:45 AM'],
+['First visit','Review','Choose ten o’clock, then check your name and phone. Use the practice details.','Review booking','Today · 10 AM|Regular manicure|Name · Lin|Mobile · 416 555 0123|Text me a code'],
+['First visit','Verify phone','You can fix the number or resend the code. Review the time before submitting.','Check texts','Today · 10 AM|416 555 0123|Change number|Code · 123456|Submit booking'],
+['First visit','Await approval','The time is held. Wait for the salon’s confirmation before coming in.','Pending','Today · 10 AM|Regular manicure|Time held|Watch for a text|View booking'],
+['Returning','Book again','A trusted client on a verified phone can pick a time and submit for immediate confirmation.','Welcome back','Last service selected|Regular manicure|Tomorrow · 11 AM|Check contact details|Submit booking'],
+['Service','Add nail art','Add fifteen minutes for acrylic art. A short gap no longer fits.','Change service','Acrylic full set · 60 min|Add nail art · 15 min|Total · 75 min|Today   Tomorrow|2 PM   3:30 PM'],
+['Party','Bring a friend','Two people need two technicians free at the same time. For different services, book separately or call.','Guests','Regular pedicure|Two guests|Same start|Two technicians|View times'],
+['Staff','Choose a technician','If Mei is busy, keep her and move later or choose someone else at two.','Mei’s openings','2 PM taken|Mei · 3 PM|Mei · 3:30 PM|Other technicians|Ann · 2 PM'],
+['Conflict','Time taken','The client keeps their details and reviews a nearby time before submitting again.','Time just taken','Original · 10 AM|Details saved|10:15 AM|10:30 AM|10:45 AM'],
+['Connection','Retry safely','After a connection failure, retry the same booking to avoid creating a duplicate.','Result unknown','Today · 10 AM|Regular manicure|Check connection|Retry same booking|Call salon'],
+['After booking','Move','Follow the private text link. The old time stays reserved until the new time is secured.','Move booking?','Original · 10 AM|New time · 2 PM|Same technician|Confirm move|Keep booking'],
+['After booking','Cancel','Cancelling within two hours adds a strike. The client sees a warning before committing.','Cancel booking?','Today · 10 AM|Less than two hours|One late strike|Keep booking|Confirm cancellation'],
+['Practice','Try it','Try booking, changing the time, and sharing feedback. No real messages are sent.','Your turn','First appointment|Returning customer|Time taken|Review menu|Share feedback']
+];
+const extraFilm=[
+['店主','处理新申请','新客预约先留时间。先看项目和师傅，再决定同意、打电话，还是拒绝。拒绝要再确定一次。','待审批','小林 · 上午十点半|普通修手 · 小美|同意|模拟回拨|拒绝',2,'Owner','Requests','New requests hold a slot. Approve, call, or decline. Declining needs a second tap.','Requests','Lin · 10:30 AM|Regular manicure · Mei|Approve|Call|Decline'],
+['店主','接待临时客人','临时客人现在开始，电话预约可选日期。师傅没空，或者不会做这个项目，就不能保存。','谁有空？','小美 · 有空|小安 · 忙碌|临时进店|电话预约|查看日程',2,'Owner','Walk-ins','A walk-in starts now. Pick a later date for phone bookings. The salon checks shifts and skills.','Who’s free?','Mei · Available|Ann · Busy|Walk-in|Phone booking|Day schedule'],
+['店主','收工核对','做完的预约默认已到。点一下没来的客人，再保存。只有做完的服务才计入营业额。','收工核对','Mia · 已到|Ivy · 未到|保存核对结果|查看统计',2,'Owner','Close out','Review ended appointments. Mark anyone who missed their visit, then save. Only completed visits count towards sales.','Attendance','Mia · Attended|Ivy · No-show|Save attendance|Compare salons'],
+['美甲师','下一位是谁','师傅只看到自己的日程、客人的名字和服务。看不到电话号码。','我的日程','下一位|Rose · 上午十一点半|普通修脚 · 三十分钟|明天|更多日期',1,'Technician','Next visit','Check your own upcoming visits. Technicians see first names and services, without client phone numbers.','My schedule','Up next|Rose · 11:30 AM|Regular pedicure · 30 min|Tomorrow|More dates'],
+['美甲师','留出休息时间','休息时段不能和预约重叠。断网时可以看上次的日程，要改动得先联网。','休息时间','中午十二点|三十分钟|确认预留|模拟断网',2,'Technician','Breaks and offline','Block lunch if the slot is free. Offline, you can read the saved schedule but must reconnect to edit.','Block time','12 PM|30 minutes|Save break|Simulate offline'],
+['前台','平板审批','平板只显示号码最后四位。手忙时可以模拟语音，也可以直接按大按钮。','前台平板','May · 尾号 0124|同意|拒绝|致电|模拟语音指令',4,'Front desk','Tablet requests','Only the last four digits appear. Tap a large button or practice a voice decision.','Front desk','May · ••• 0124|Approve|Decline|Call|Practice voice'],
+['前台','听错了怎么办','如果平板把同意听成拒绝，点撤回，申请仍保留。离开时记得锁屏。','听到的是…','拒绝|听错了，撤回|模拟执行|锁屏',1,'Front desk','Undo a mistake','If the tablet hears decline by mistake, undo it to keep the request open. Lock the screen when you leave.','Heard…','Decline|Undo misheard command|Apply|Lock']
+];
+function chapter(i){return i<13?(en?englishFilm[i]:film[i]):extraFilm[i-13].slice(en?6:0)}
+const chapterRole=i=>i<13?0:i<16?1:i<18?2:3;
+function stop(){
+ seq++;clearTimeout(timer);playing=false;
+ if($('movie'))$('movie').pause();if(window.speechSynthesis)speechSynthesis.cancel();
+ if($('play'))$('play').textContent=L('继续讲解','Resume')
 }
-function movie(){page='film';display('<label style="margin:0"><select aria-label="选择片段" id="chap">'+film.map((r,i)=>'<option value="'+i+'">'+(i+1)+' / 13　'+r[1]+'</option>').join('')+'</select></label><div class="playbar"><button data-act="prev">上一段</button><button id="play" class="primary" data-act="play">播放讲解</button><button data-act="next">下一段</button></div><video muted playsinline preload="auto" id="movie" src="guide.mp4" aria-label="带中文字幕的预约演示"></video><p role="status" id="voice"></p><p id="capt"></p>'+P('我来试试','start0')+para('普通话由设备朗读。没有声音时请检查音量，或切换到系统浏览器。')+note('film','哪一段没讲清楚？'));$('chap').onchange=e=>scene(+e.target.value,true);scene(0,true)}
+function movie(i=0,auto=true){
+ stop();page='film';display('<div class="row">'+B('‹ '+L('首页','Home'),'home','back')+B(L('English','中文'),'switchLang','mini')+'</div><select aria-label="'+L('选择片段','Chapter')+'" id="chap">'+Array.from({length:20},(_,i)=>'<option value="'+i+'">'+(i+1)+' / 20 · '+roles()[chapterRole(i)]+' · '+chapter(i)[1]+'</option>').join('')+'</select><div class="playbar"><button data-act="prev">'+L('上一段','Previous')+'</button><button id="play" class="primary" data-act="play"></button><button data-act="next">'+L('下一段','Next')+'</button></div><section id="stage"></section><p role="status" id="voice"></p><p id="capt"></p><div id="try"></div>'+para(L('普通话由设备朗读。没有声音时请检查音量，或切换到系统浏览器。','Your device narrates the scenes. If silent, use the captions or open in your system browser.'))+note('film','哪一段没讲清楚？'),false);
+ $('chap').onchange=e=>scene(+e.target.value,true);scene(i,auto)
+}
+function scene(i,auto){
+ stop();part=i;const stamp=seq,c=chapter(i),idx=i<13?film[i][5]:extraFilm[i-13][5],clip=!en&&i<13;
+ $('chap').value=i;$('capt').textContent=c[2];$('play').textContent=auto?L('暂停','Pause'):L('播放','Play');$('voice').textContent='';
+ $('try').innerHTML=P(L('试一试 · ','Try · ')+roles()[chapterRole(i)],i<13?'start'+[0,0,18,0,1,2,5,4,7,11,14,15,0][i]:'@'+sections[chapterRole(i)-1]);
+ const picture=()=>wrap(tag(c[0])+'<h2>'+c[3]+'</h2>'+c[4].split('|').map((x,n)=>'<div class="cue '+(idx===n?'spot':'')+'">'+x+'</div>').join(''));
+ if(!clip)$('stage').innerHTML=picture();
+ else{
+ if(!$('movie'))$('stage').innerHTML='<video muted playsinline preload="auto" id="movie" src="guide.mp4" aria-label="预约演示"></video>';
+ const v=$('movie');v.onerror=()=>{if(seq===stamp)$('stage').innerHTML=picture()};v.ontimeupdate=()=>{if(v.currentTime>=8*i+7.65)v.pause()};
+ try{v.currentTime=8*i;if(auto){v.playbackRate=.75;const pr=v.play();if(pr)pr.catch(v.onerror)}}catch(e){v.onerror()}
+ }
+ if(!auto)return;
+ playing=true;
+ function next(){if(stamp!==seq||!playing)return;if(i===19){stop();part=0;$('play').textContent=L('重新播放','Replay')}else scene(i+1,true)}
+ function after(ms){if(seq===stamp){clearTimeout(timer);timer=setTimeout(next,ms)}}
+ function fallback(){if(stamp!==seq)return;$('voice').textContent=L('请看中文字幕。','Read along with the captions.');after(11500)}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return fallback();
+ const u=new SpeechSynthesisUtterance(c[2]);u.lang=en?'en-US':'zh-CN';u.rate=.94;
+ const voice=speechSynthesis.getVoices().find(x=>(en?/^en[-_](US|CA)/i:/^zh[-_]CN/i).test(x.lang));if(voice)u.voice=voice;
+ let begun=false;u.onstart=()=>{begun=true;after(30000)};u.onend=()=>after(begun?1000:11000);u.onerror=fallback;after(12500);speechSynthesis.speak(u)
+}
 const cases=['第一次预约','熟客再约','更换项目，加彩绘','换一天预约','指定的美甲师没空','和朋友一起约','今天约满了','时间刚被别人订走','重复提交相同预约','新客已有一笔预约','两次爽约或临时取消','提交时断网','暂停网上预约','查看短信里的预约','更改预约时间','临时取消预约','回复短信确认会来','打电话，店里没有接','验证码没收到或输错','店里没有批准','找不到想做的项目','美甲师临时请假，改约失败','第一次加载失败'];
 function list(){page='cases';display(title('换个情况试试')+para('每次都可以重新开始。号码、日期和空档全是示例。')+cases.map((c,i)=>([0,6,13,18].includes(i)?'<h2>'+({0:'选项目和时间',6:'预约遇到问题',13:'约好以后',18:'其他情况'})[i]+'</h2>':'')+line(c,'start'+i)).join(''))}
-function start(i){s={i,svc:i===5?13:12,extra:false,party:i===5?2:1,staff:i===4?'小美':'不限',day:i===3?1:0,time:'上午 10:00',old:i===15?'今天 上午 10:00':'明天 上午 10:00',name:'小林',phone:'416 555 0123',trusted:![0,9,18,19].includes(i),code:'',long:false};s.verified=s.trusted;screen(({2:'services',3:'dates',4:'pick',5:'options',12:'paused',13:'sms',14:'manage',15:'manage',16:'remind',17:'call',18:'verify',20:'services',21:'manage',22:'offline'})[i]||'pick')}
+function start(i){s={i,svc:i===5?13:12,extra:false,party:i===5?2:1,staff:i===4?'小美':'不限',day:i===3?1:0,time:'上午 10:00',old:i===15?'今天 上午 10:00':'明天 上午 10:00',name:'Lin',phone:'416 555 0123',trusted:![0,9,18,19].includes(i),code:'',long:false};s.verified=s.trusted;screen(({2:'services',3:'dates',4:'pick',5:'options',12:'paused',13:'sms',14:'manage',15:'manage',16:'remind',17:'call',18:'verify',20:'services',21:'manage',22:'offline'})[i]||'pick')}
 const dates=Array.from({length:31},(_,i)=>{let d=new Date(Date.UTC(2027,2,8+i));return (i===0?'今天 ':i===1?'明天 ':'')+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 周'+'日一二三四五六'[d.getUTCDay()]});
 const labels={pick:'预约到店',services:'更换项目',dates:'选一天',options:'人数和美甲师',form:'核对预约',verify:'查看短信',wait:'等待店里确认',done:'预约已确认',denied:'店里无法接单',taken:'这个时间刚被订走',duplicate:'已经约过了',limit:'已有一笔预约',only:'请打电话预约',lost:'暂时无法确认',paused:'网上预约已暂停',sms:'模拟短信',manage:'查看预约',move:'选择新时间',check:'确认改时间吗？',moved:'改期成功',cancel:'确定取消吗？',cancelled:'预约已取消',remind:'模拟提醒短信',reply:'已回复 C',call:'模拟拨号',missed:'模拟未接来电短信',offline:'暂时看不到空档',failed:'改期未成功',phone:'店里接听了',pending:'查看预约申请'};
 function what(){return names[s.svc]+(s.extra?'＋彩绘':'')+' · '+(dur[s.svc]+(s.extra?s.svc<2?15:5:0))+' 分钟'}
@@ -99,7 +148,7 @@ function screen(p){
  case 'dates':t=para('可以预约今天起至第 30 天的时间。')+grid(dates.map((d,i)=>B(d,'day'+i,s.day===i?'on':'')).join(''),'two');break;
  case 'form':t=base+para('这是试用版，请直接用示例资料。')+'<label>姓名<input id="nm" maxlength="60" autocomplete="off" value="'+esc(s.name)+'"></label><label>手机号码<input type="tel" id="ph" autocomplete="off" value="'+esc(s.phone)+'"></label><p id="error" role="alert"></p>'+para('新客人的时间会暂留，等店里确认。')+'<button class="primary" data-act="submit" id="submit">'+(s.verified?'提交预约':'发送验证码')+'</button>'+back;break;
  case 'verify':t=base+para('已模拟发送到 '+esc(s.phone))+B('修改号码','form','plain')+'<label>六位验证码<input id="code" inputmode="numeric" autocomplete="off" placeholder="示例 123456"></label><p id="error" role="alert"></p>'+B('填入示例验证码','fill')+P('提交预约','verifygo')+B('重新发送验证码','resend')+back;break;
- case 'wait':t=base+para('时间已暂留。收到确认短信后，预约才算成功。')+P('模拟店里同意','done')+B('模拟店里拒绝','denied')+B('查看或取消申请','pending');break;
+ case 'wait':t=base+major(L('交给店主审批','Send to owner for review'),'handoff')+para('时间已暂留。收到确认短信后，预约才算成功。')+P('模拟店里同意','done')+B('模拟店里拒绝','denied')+B('查看或取消申请','pending');break;
  case 'denied':t=para('店里无法安排这次服务，原来的时间已释放。')+back+call;break;
  case 'done':s.old=when;s.pending=false;t=base+para('确认短信里有查看、改期和取消的链接。')+P('打开确认短信','sms')+manage;break;
  case 'taken':s.blocked=s.time;s.alts=[15,30,45].map(m=>{let h=s.time.includes('下午')?12:0,v=s.time.split(' ')[1].split(':');let n=(+v[0]+h)*60+(+v[1])+m;return (n>=720?'下午 ':'上午 ')+(Math.floor(n/60)%12||12)+':'+('0'+n%60).slice(-2)});t=base+para('姓名和号码已保留。选个附近的时间，再核对一次。')+s.alts.map((v,i)=>B(v,'alt'+i)).join('')+back;break;
@@ -177,54 +226,249 @@ function checked(i){let r=a['r'+i];return !!r&&r!=='还不确定'&&(![policies[0
 function valid(i){return /^[1-9]\d{0,2}$/.test(a['m'+i]||'')}
 function count(g){return names.filter((n,i)=>(g==null||category(i)===g)&&checked(i)).length}
 function menu(){page='menu';display(title('核对店里的项目')+para('每次核对一类就好。填预约簿上要留的分钟数，包括收尾和清洁。附加项目只填多花的时间。')+card('<div id="summary"></div><div class="bar"><div id="progress"></div></div>')+para('勾出最多六个最常做的项目。旧记录只供参考，要点一下才算确认。')+groups.map((g,j)=>'<details class="topgroup"><summary>'+g+'　<span id="g'+j+'"></span></summary>'+names.map((n,i)=>category(i)!==j?'':'<section class="field"><h3>'+(i+1)+'　'+n+'</h3>'+select('r'+i,'现在还做吗？',policies)+'<label>预留分钟数<input data-k="m'+i+'" type="text" inputmode="numeric" maxlength="3" value="'+esc(a['m'+i])+'" placeholder="'+(dur[i]?'旧记录 '+dur[i]+' 分钟':'还没记录时间')+'"></label>'+(dur[i]?B('沿用 '+dur[i]+' 分钟','use'+i):'')+'<small class="hint" id="hint'+i+'"></small><label><input data-k="fav'+i+'" type="checkbox" '+(a['fav'+i]?'checked':'')+'> 最常做的六项之一</label><details><summary>补充说明</summary>'+area('n'+i,'谁能做？哪些情况要加时间？')+'</details></section>').join('')+B(j===5?'继续回答问题':'下一类','group'+j)+'</details>').join('')+area('missing','还有哪些没写上去的项目？')+'<p id="draft">'+saved()+'</p>'+P('继续回答问题','questions')+B('整理意见并分享','export'));stats()}
-function stats(){let total=count();$('summary').textContent='已核对 '+total+' / 47 项　·　常做 '+names.filter((_,i)=>a['fav'+i]).length+' / 6';$('progress').style.width=total/47*100+'%';groups.forEach((_,g)=>$('g'+g).textContent=count(g)+' / '+names.filter((_,i)=>category(i)===g).length);names.forEach((_,i)=>$('hint'+i).textContent=a['m'+i]&&!valid(i)?'请填 1 至 999 的整数。':checked(i)?'✓ 已核对':a['r'+i]&&a['r'+i]!==policies[4]?'还需要填写时间。':'')}
+function stats(){let total=count();$('summary').textContent='已核对 '+total+' / 47 项　·　常做 '+names.filter((_,i)=>a['fav'+i]).length+' / 6';translate($('summary'));$('progress').style.width=total/47*100+'%';groups.forEach((_,g)=>$('g'+g).textContent=count(g)+' / '+names.filter((_,i)=>category(i)===g).length);names.forEach((_,i)=>$('hint'+i).textContent=a['m'+i]&&!valid(i)?'请填 1 至 999 的整数。':checked(i)?'✓ 已核对':a['r'+i]&&a['r'+i]!==policies[4]?'还需要填写时间。':'');names.forEach((_,i)=>translate($('hint'+i)))}
 function ask(){page='questions';display(title('你觉得该怎么做？')+para('可以跳过，也可以只答最重要的。想说的多，就用键盘上的麦克风。')+questions.map(([g,qs],i)=>'<details class="topgroup"><summary>'+g+'　<small id="qg'+i+'"></small></summary>'+qs.map((q,j)=>{let [l,...o]=q.split('|'),k='q'+i+'_'+j;return '<div class="field">'+(o.length?select(k,l,o.concat('还不确定')):area(k,l))+'</div>'}).join('')+area('more'+i,'这一部分还有什么要补充？')+B(i===questions.length-1?'整理意见并分享':'下一组',i===questions.length-1?'export':'group'+i)+'</details>').join('')+'<p id="draft">'+saved()+'</p>'+P('整理意见并分享','export')+B('核对服务项目','menu'));qstats()}
-function qstats(){questions.forEach(([g,qs],i)=>$('qg'+i).textContent='已答 '+qs.filter((_,j)=>a['q'+i+'_'+j]).length+' / '+qs.length)}
+function qstats(){questions.forEach(([g,qs],i)=>$('qg'+i).textContent=tr('已答 ')+qs.filter((_,j)=>a['q'+i+'_'+j]).length+' / '+qs.length)}
 function report(){
- let lines=['彩虹美甲 · 试用意见','已核对 '+count()+' / 47 项。未提到的项目还没核对。'];
- function put(l,v){if(v)lines.push(l+'　'+v)}
+ let lines=[L('彩虹美甲 · 试用意见','Rainbow Nail · Feedback'),count()+L(' / 47 项已核对',' / 47 services reviewed')];
+ function put(l,v){if(v)lines.push(tr(l)+'　'+(v))}
  put('综合意见',a.general);put('讲解',a.film);Object.keys(a).filter(k=>k.startsWith('意见·')).forEach(k=>put(k,a[k]));
- names.forEach((n,i)=>{if(a['r'+i]||a['m'+i]||a['fav'+i]||a['n'+i])lines.push((i+1)+' '+n+'　'+(a['r'+i]||'待定')+'　'+(valid(i)?a['m'+i]+' 分钟':'时间未确认')+(a['fav'+i]?'　★常做':'')+' '+(a['n'+i]||''))});
- put('漏项',a.missing);questions.forEach(([g,qs],i)=>{qs.forEach((q,j)=>put(q.split('|')[0],a['q'+i+'_'+j]));put(g+'补充',a['more'+i])});return lines.join('\n')
+ names.forEach((n,i)=>{if(a['r'+i]||a['m'+i]||a['fav'+i]||a['n'+i])lines.push(tr((i+1)+' '+n+'　'+(a['r'+i]||'待定')+'　'+(valid(i)?a['m'+i]+' 分钟':'时间未确认')+(a['fav'+i]?'　★常做':''))+' '+(a['n'+i]||''))});
+ put('漏项',a.missing);questions.forEach(([g,qs],i)=>{qs.forEach((q,j)=>put(q.split('|')[0],q.includes('|')?tr(a['q'+i+'_'+j]):a['q'+i+'_'+j]));put(g+'补充',a['more'+i])});return lines.join('\n')
 }
 function send(){page='export';display(title('把意见发给我')+para('先看看下面的内容。点分享后，选微信或短信，再选收件人发送。也可以复制后粘贴。')+card('没有自动发送。以后还可以回来补充。')+'<label>本次整理的内容<textarea id="out" readonly>'+esc(report())+'</textarea></label><p id="msg" role="status"></p>'+(navigator.share?P('分享意见','share'):'')+B('复制全部意见','copy')+B('保存为文字文件','download')+B('继续核对项目','menu')+B('返回问卷','questions')+'<p id="draft">'+saved()+'</p>')}
 function update(e){
  const x=e.target,k=x.getAttribute('data-k');if(!k)return;
- if(k.startsWith('fav')&&x.checked&&names.filter((_,i)=>a['fav'+i]).length>=6&&!a[k]){x.checked=false;alert('已经选了六项，请先取消一项。');return}
+ if(k.startsWith('fav')&&x.checked&&names.filter((_,i)=>a['fav'+i]).length>=6&&!a[k]){x.checked=false;alert(tr('已经选了六项，请先取消一项。'));return}
  a[k]=x.type==='checkbox'?x.checked:x.value;save();if(page==='menu')stats();if(page==='questions')qstats()
 }
-app.addEventListener('input',e=>{if(e.target.id==='ph'){s.verified=s.trusted&&e.target.value.replace(/\D/g,'')==='4165550123';$('submit').textContent=s.verified?'提交预约':'发送验证码'}update(e)});app.addEventListener('change',update);
+app.addEventListener('input',e=>{if(e.target.id==='ph'){s.verified=s.trusted&&e.target.value.replace(/\D/g,'')==='4165550123';$('submit').textContent=tr(s.verified?'提交预约':'发送验证码')}update(e)});app.addEventListener('change',update);
 function finish(){if(s.recovered)return screen('done');screen(({7:'taken',8:'duplicate',9:'limit',10:'only',11:'lost'})[s.i]||(s.trusted?'done':'wait'))}
 function inputSave(){if($('nm')){s.name=$('nm').value.trim();s.phone=$('ph').value.trim()}}
 function act(x){
+ if(x==='switchLang')return toggleLanguage();if(x.startsWith('@')){if(page==='film')stop();return ops(x)}
  inputSave();let n=Number(x.replace(/\D/g,'')),k=x.replace(/\d/g,'');
  if(page==='film'&&!['prev','next','play'].includes(x))stop();
  if(['home','cases','menu','questions','export','film'].includes(x))return ({home,cases:list,menu,questions:ask,export:send,film:movie})[x]();
  if(x==='play')return playing?stop():scene(part,true);
- if(x==='next'||x==='prev')return scene(Math.max(0,Math.min(12,part+(x==='next'?1:-1))),true);
+ if(x==='next'||x==='prev')return scene(Math.max(0,Math.min(19,part+(x==='next'?1:-1))),true);
  if(k==='start')return start(n);
  if(k==='group'){const ds=app.querySelectorAll('details.topgroup');if(ds[n+1]){ds[n].open=false;ds[n+1].open=true;ds[n+1].scrollIntoView()}else ask();return}
  if(k==='use'){let field=app.querySelector('[data-k=m'+n+']');field.value=dur[n];update({target:field});return}
- if(x==='share'){navigator.share({text:report()}).catch(()=>{$('msg').textContent='分享未完成，可以复制后发送。'});return}
- if(x==='copy'){let f=$('out');f.focus();f.select();f.setSelectionRange(0,f.value.length);let ok=()=>$('msg').textContent='已复制，请粘贴到微信或短信里。',fail=()=>$('msg').textContent='请长按上面的文字，选全选，再点复制。';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(f.value).then(ok,fail);else try{document.execCommand('copy')?ok():fail()}catch(e){fail()}return}
+ if(x==='share'){navigator.share({text:report()}).catch(()=>{$('msg').textContent=tr('分享未完成，可以复制后发送。')});return}
+ if(x==='copy'){let f=$('out');f.focus();f.select();f.setSelectionRange(0,f.value.length);let ok=()=>$('msg').textContent=tr('已复制，请粘贴到微信或短信里。'),fail=()=>$('msg').textContent=tr('请长按上面的文字，选全选，再点复制。');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(f.value).then(ok,fail);else try{document.execCommand('copy')?ok():fail()}catch(e){fail()}return}
  if(x==='download'){let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',report()],{type:'text/plain;charset=utf-8'}));link.download='Rainbow-Nail-意见.txt';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);return}
  if(x==='returncall')return screen(previous||'pick');
  if(x==='call')previous=s.p;
  if(k==='svc'){s.svc=n;s.extra=false;return screen('pick')}
  if(k==='day'){s.day=n;s.long=false;return screen(s.moving?'move':'pick')}
  if(k==='people'||k==='staff'){if(k==='people')s.party=n;else s.staff=['不限','小美','小安'][n];return screen('options')}
- if(k==='time'||k==='other'||k==='alt'){if(k==='other')s.staff='不限';s.time=k==='alt'?s.alts[n]:s.times[n];if(k==='alt')s.recovered=true;return screen(s.moving?'check':'form')}
+ if(k==='time'||k==='other'||k==='alt'){if(k==='other')s.staff='不限';s.time=k==='alt'?s.alts[n]:s.times[n];if(k==='alt'&&!s.linkedRetry)s.recovered=true;return screen(s.moving?'check':'form')}
  if(x==='extra'||x==='long'){s[x]=!s[x];return screen(s.p)}
  if(x==='submit'){
- if(!s.name||!/^1?[2-9]\d{9}$/.test(s.phone.replace(/[ ()-]/g,''))){$('error').textContent=!s.name?'请填写姓名。':'请填写十位手机号码，包括区号。';$(!s.name?'nm':'ph').focus();return}
+ if(!s.name||!/^1?[2-9]\d{9}$/.test(s.phone.replace(/[ ()-]/g,''))){$('error').textContent=tr(!s.name?'请填写姓名。':'请填写十位手机号码，包括区号。');$(!s.name?'nm':'ph').focus();return}
  if(!s.verified)return screen('verify');return finish()}
  if(x==='fill'){$('code').value='123456';$('error').textContent='';return}
- if(x==='resend'){$('code').value='';$('error').textContent='已模拟重发。示例验证码是 123456。';return}
- if(x==='verifygo'){if($('code').value.trim()!=='123456'){$('error').textContent='验证码不对。请填 123456 或重新发送。';$('code').select();return}s.verified=true;return finish()}
+ if(x==='resend'){$('code').value='';$('error').textContent=tr('已模拟重发。示例验证码是 123456。');return}
+ if(x==='verifygo'){if($('code').value.trim()!=='123456'){$('error').textContent=tr('验证码不对。请填 123456 或重新发送。');$('code').select();return}s.verified=true;return finish()}
  if(x==='move'&&s.p==='manage'){s.day=s.old.startsWith('明天')?1:s.old.startsWith('今天')?0:Math.max(0,dates.findIndex(d=>s.old.startsWith(d)));}if(x==='change'){if(s.i===21&&!s.retried){s.retried=true;return screen('failed')}s.changed=true;s.old=dates[s.day]+' '+s.time;return screen('moved')}
  if(x==='pick'&&s.i===7&&s.p==='taken')s.recovered=true;
  if(labels[x])screen(x)
 }
 app.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(b)act(b.getAttribute('data-act'))});
-window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});home()
+const enURL=new URLSearchParams(location.search);
+let en=enURL.get('lang')==='en'||(!enURL.has('lang')&&a.language==='en');
+const L=(cn,english)=>en?english:cn;
+const dictionary={'店主':'Owner','美甲师':'Technician','前台平板':'Front desk','顾客':'Customer',"已保存在这个浏览器里。换手机或换浏览器不会同步。": "Saved in this browser. It will not sync across devices or browsers.", "浏览器无法保存。请在离开前复制或分享意见。": "Storage unavailable. Copy or share your feedback before leaving.", "标准字": "Standard text", "大字版": "Large text", "美甲全套和补甲": "Full sets and refills", "修补与卸甲": "Repairs and removal", "手足护理": "Hands and feet", "附加项目": "Add-ons", "儿童项目": "Kids", "蜜蜡脱毛与染眉": "Waxing and tinting", "进入": "Open", "可以用手机键盘上的麦克风说出想法": "You can use keyboard dictation", "请选择": "Choose an option", "这里有点不顺手？写下来": "Something confusing? Leave a note", "整理意见并分享": "Review and share feedback", "回到首页": "Home", "继续讲解": "Resume", "第一次预约": "First visit", "熟客再约": "Book again", "更换项目，加彩绘": "Change service and add nail art", "换一天预约": "Choose another date", "指定的美甲师没空": "Preferred technician is busy", "和朋友一起约": "Book with a friend", "今天约满了": "Today is full", "时间刚被别人订走": "Time just taken", "重复提交相同预约": "Duplicate booking", "新客已有一笔预约": "New client with an open booking", "两次爽约或临时取消": "Two no-shows or late cancellations", "提交时断网": "Connection lost during submission", "暂停网上预约": "Online booking paused", "查看短信里的预约": "Open a booking from a text", "更改预约时间": "Reschedule", "临时取消预约": "Late cancellation", "回复短信确认会来": "Reply to a reminder", "打电话，店里没有接": "Missed call", "验证码没收到或输错": "Missing or incorrect code", "店里没有批准": "Salon declines the request", "找不到想做的项目": "Service missing from the list", "美甲师临时请假，改约失败": "Technician calls out during a move", "第一次加载失败": "Availability fails to load", "换个情况试试": "Try another scenario", "每次都可以重新开始。号码、日期和空档全是示例。": "Each scenario starts fresh. Numbers, dates and openings are examples.", "选项目和时间": "Service and time", "预约遇到问题": "Booking issues", "约好以后": "After booking", "其他情况": "Other situations", "小美": "Mei", "不限": "Any technician", "上午": "AM", "小林": "Lin", "今天": "Today", "明天": "Tomorrow", "彩绘": "Nail art", "分钟": "min", "位": "guests", "不指定美甲师": "Any technician", "下午": "PM", "更多日期": "More dates", "今天已约满。明天还有空档。": "Today is full. Tomorrow has openings.", "查看明天空档": "See tomorrow’s times", "有空的时间": "’s openings", "以下时间可换一位美甲师": "Times with another technician", "更多时间（": "More times (", "返回选时间": "Back to times", "打电话给店里": "Call the salon", "查看预约": "Manage booking", "再试一个情况": "Try another scenario", "重新预约": "Book again", "欢迎回来，已选好上次的项目。": "Welcome back. Your last service is selected.", "更换": "Change", "已加": "Added", "加": "Add", "彩绘 · 多": "nail art · +", "修改": "Edit", "选择时间": "Choose a time", "没找到项目？有些服务需要电话预约。": "Can’t find your service? Some services require a call.", "人数": "Party size", "多人需做同一项目，同时开始，每人一位美甲师。不同项目请分开约或打电话。": "Everyone starts together with their own technician and the same service. For different services, book separately or call.", "美甲师": "Technician", "小安": "Ann", "指定的师傅为第一位服务，其余由店里安排。": "The selected technician serves the first guest. The salon assigns the rest.", "查看空档": "Show openings", "可以预约今天起至第 30 天的时间。": "Book from today through 30 days ahead.", "这是试用版，请直接用示例资料。": "Use the sample details for this demo.", "姓名": "Name", "手机号码": "Mobile number", "新客人的时间会暂留，等店里确认。": "We hold the time for new clients while the salon reviews the request.", "提交预约": "Submit booking", "发送验证码": "Text me a code", "已模拟发送到": "Sample text sent to", "修改号码": "Change number", "六位验证码": "Six-digit code", "示例": "Example", "填入示例验证码": "Use sample code", "重新发送验证码": "Resend code", "时间已暂留。收到确认短信后，预约才算成功。": "Your time is on hold. Wait for the confirmation text before coming in.", "模拟店里同意": "Simulate approval", "模拟店里拒绝": "Simulate decline", "查看或取消申请": "View or cancel request", "店里无法安排这次服务，原来的时间已释放。": "The salon could not fit you in. Your time has been released.", "确认短信里有查看、改期和取消的链接。": "The confirmation text includes a link to view, move or cancel.", "打开确认短信": "Open confirmation text", "姓名和号码已保留。选个附近的时间，再核对一次。": "Your details are saved. Choose a nearby time to review.", "没有重复预约。要加一位，请打电话给店里。": "No duplicate was created. Call to add a guest.", "新客人只能保留一笔未来的预约。可以先查看原来的预约，或打电话。": "New clients can hold one future booking. Review the existing booking or call.", "这个号码暂时需要电话预约。请联系店里帮你安排。": "Online booking is unavailable for this number. Please call the salon.", "提交时网络中断，暂时不知道是否成功。请恢复网络后重试同一笔，避免重复。": "Connection lost. The result is unknown. Retry the same booking when reconnected to avoid a duplicate.", "重试同一笔": "Retry this booking", "请检查网络，或直接打电话。": "Check your connection or call the salon.", "重新加载": "Reload", "暂时无法在网上预约，请打电话给店里。": "Online booking is paused. Please call the salon.", "预约已确认": "Booking confirmed", "打开短信里的预约链接": "Open booking link", "待确认": "Pending", "已确认": "Confirmed", "更改时间": "Change time", "取消预约": "Cancel booking", "原预约仍保留，改期时沿用原来的美甲师。": "The original slot is held until the new time is secured with the same technician.", "保留原预约": "Keep original booking", "原来": "Original", "改到": "New time", "确认改时间": "Confirm change", "换个时间": "Pick a different time", "师傅临时没空。原预约还在，请联系店里或另选时间。": "The technician is unavailable. Your original booking is safe. Call or pick another time.", "重新选时间": "Choose another time", "距离预约不足两小时。现在取消会记一次临时取消。": "Less than two hours remain. This counts as a late cancellation.", "确定取消预约": "Yes, cancel booking", "这次预约已取消。": "This booking is cancelled.", "明天上午十点见。请回复 C 告诉我们你会来。": "See you tomorrow at 10 AM. Reply C to confirm attendance.", "模拟回复": "Simulate reply", "不回复也不会自动取消。": "Your appointment stays booked even if you don’t reply.", "店里会看到你已回复。原预约不变。": "The salon can see your reply. Your appointment is unchanged.", "这里只是演示，不会拨出电话。": "This demo does not place a call.", "有人接听": "Salon answers", "没人接听": "No answer", "返回": "Back", "可以直接询问项目、价格和时间，或让店里帮忙改约。": "Ask about services, prices and times, or request a change.", "抱歉没接到您的电话。您可以点击下面的链接预约。": "Sorry we missed you. Tap below to book.", "打开预约链接": "Open booking link", "这是计划中的短信功能，还没接通真实电话。": "This is a planned text feature. No phone service is connected.", "意见": "Feedback", "顾客试用": "Customer demo", "试用 · 换情景": "Scenarios", "这一步哪里需要改？": "What would you change here?", "演示数据 · 不会真的预约或发短信。": "Sample data only. No real bookings or texts.", "可以网上约": "Online booking", "只接电话": "Phone only", "已停做": "Discontinued", "只作附加项目": "Add-on only", "还不确定": "Unsure", "核对店里的项目": "Review services", "每次核对一类就好。填预约簿上要留的分钟数，包括收尾和清洁。附加项目只填多花的时间。": "Work through one category at a time. Include cleanup in the time reserved. For add-ons, enter only the extra minutes.", "勾出最多六个最常做的项目。旧记录只供参考，要点一下才算确认。": "Choose up to six most popular services. Tap to confirm any existing estimates.", "现在还做吗？": "How is this offered?", "预留分钟数": "Minutes to reserve", "旧记录": "Estimate", "还没记录时间": "No time recorded", "沿用": "Use", "最常做的六项之一": "One of the top six", "补充说明": "More details", "谁能做？哪些情况要加时间？": "Who can do it? When do you need extra time?", "继续回答问题": "Continue to questions", "下一类": "Next category", "还有哪些没写上去的项目？": "What services are missing?", "已核对": "Reviewed", "项": "items", "常做": "favorites", "请填 1 至 999 的整数。": "Enter a whole number from 1 to 999.", "还需要填写时间。": "Please enter a duration.", "你觉得该怎么做？": "How should this work?", "可以跳过，也可以只答最重要的。想说的多，就用键盘上的麦克风。": "Skip anything you like. You can dictate longer answers on your keyboard.", "这一部分还有什么要补充？": "Anything else to add here?", "下一组": "Next section", "核对服务项目": "Review services", "已答": "Answered", "彩虹美甲 · 试用意见": "Rainbow Nail · Review", "项。未提到的项目还没核对。": "items. Unlisted services remain unreviewed.", "综合意见": "General feedback", "讲解": "Walkthrough", "待定": "Undecided", "时间未确认": "Time unconfirmed", "漏项": "Missing services", "补充": "Notes", "把意见发给我": "Review and send feedback", "先看看下面的内容。点分享后，选微信或短信，再选收件人发送。也可以复制后粘贴。": "Read your answers, then choose a recipient in Messages or WeChat. You can also copy and paste.", "没有自动发送。以后还可以回来补充。": "Nothing is sent automatically. You can come back to add more.", "本次整理的内容": "Your feedback", "分享意见": "Share feedback", "复制全部意见": "Copy all feedback", "保存为文字文件": "Save text file", "继续核对项目": "Continue service review", "返回问卷": "Return to questions", "已经选了六项，请先取消一项。": "Six selected. Uncheck one first.", "分享未完成，可以复制后发送。": "Sharing was not completed. Copy and paste instead.", "已复制，请粘贴到微信或短信里。": "Copied. Paste into WeChat or Messages.", "请长按上面的文字，选全选，再点复制。": "Select all the text above and tap Copy.", "请填写姓名。": "Enter a name.", "请填写十位手机号码，包括区号。": "Enter a 10-digit mobile number including the area code.", "已模拟重发。示例验证码是 123456。": "Sample code resent. Use 123456.", "验证码不对。请填 123456 或重新发送。": "Incorrect code. Use 123456 or resend.", "先说说好不好用": "Usability", "哪个地方让你停下来想了很久？希望改成什么字？": "Where did you hesitate? What wording would help?", "字和按钮大小合适吗？|合适|字要更大|按钮要更大|两样都要更大": "Are the text and buttons big enough?|Yes|Larger text|Larger buttons|Both larger", "打开第一页，你希望客人看到什么？|先显示一个项目和空档|直接列出最常做的六项|先选项目，不要预选": "What should clients see first?|One selected service and times|Six common services|Choose a service first", "常用项目怎么排？第一项应该是什么？熟客要不要沿用上次的选择？": "What should appear first? Should regulars start with their last service?", "客人找不到项目时怎么办？|只显示能网上约的项目|也列出只能电话约的项目|按类别提示打电话": "What if a service is missing?|Only show online options|Include phone-only services|Suggest calling by category", "想加哪些功能？例如加入日历、中文界面。现有的不显示价格、不收订金、不留备注，有没有想改的？": "What would you add, such as calendar support or Chinese? Should prices, deposits and notes stay off the booking page?", "店里实际要留多久": "Service timing", "普通修手 20 分钟，修脚 30 分钟，合做写了 75 分钟。该留多少？|50 分钟|75 分钟|看情况，下面说明": "A manicure takes 20 minutes and a pedicure 30. The combined entry says 75. How much time should we reserve?|50 minutes|75 minutes|It depends — explain below", "记事本上的 SP 是什么？|甲油胶修脚|水疗修脚|其他，下面说明": "What does SP mean in the notes?|Shellac pedicure|Spa pedicure|Other — explain below", "水晶甲彩绘加 15 分钟，生物凝胶甲彩绘加 5 分钟，对吗？|两项都对|需要改|看图案复杂度": "Is nail art 15 extra minutes for acrylic and 5 for bio gel?|Both correct|Needs changes|Depends on the design", "哪些服务要先问卸甲、指甲长短、修补几根或彩绘难度？各多留几分钟？": "When do we need to ask about removal, length, repairs and complexity? How much time should we add?", "会不会两位师傅一起给一个人做手和脚？哪些组合，需时多久？": "Do two people ever do hands and feet together? For which combinations and how long?", "哪些项目共用脚椅、机器或房间？最多能同时做几位？要不要另留清洁时间？": "Which services share chairs, equipment or rooms? What’s the capacity? Do we need cleanup time?", "菜单有没有漏项、改名或停做的？睫毛嫁接还做吗？单独修眉在店内记录的金额是多少？": "Any missing, renamed or discontinued services? Are lashes still available? What’s the internal price for brows alone?", "客人能怎么选": "Client choices", "客人可以指定美甲师吗？|可以|不可以|只限熟客|只限部分项目": "Can clients request a technician?|Yes|No|Regulars only|Certain services only", "指定的师傅没空时怎么办？|让客人选换人或换时间|只给这位师傅的其他时间|打电话问": "If that technician is busy, what should happen?|Offer another person or time|Show only their next openings|Call the salon", "哪些师傅不能做某些项目？新手需要多留多久？可用代号回答。": "Who cannot perform certain services? How much extra time do trainees need? Use initials.", "两到四人一起约，同项目、同时开始、每人一位师傅，合适吗？项目不同或超过四人怎么办？": "Do groups of two to four need the same service and start time? What about mixed services or larger groups?", "现在每隔 15 分钟可选一次，最多提前 30 天，也能马上约。要不要设最短提前时间、最晚接单时间或午休？": "Starts are every 15 minutes up to 30 days ahead, including right now. Do we need minimum notice, a last start time or lunch breaks?", "每周哪天营业？节假日、临时休息和第二家店的预约怎么分？": "What are your weekly hours? How should holidays, closures and the second location work?", "确认、迟到和爽约": "Approvals and attendance", "新客先留时间等你同意，来过一次或从纸本导入的熟客直接确认，可以吗？谁算熟客？": "New clients need approval. Returning and imported clients book instantly. Who should qualify?", "新客最多留一笔。忙的时候谁来批？打烊后收到的申请能留多久？一直没回复怎么办？": "New clients can hold one booking. Who approves when busy or closed? How long should a request wait?", "平常一周大概有几次没来、临时取消、迟到？新客多还是熟客多？一般是什么原因？": "In a typical week, how many no-shows, late cancellations and late arrivals are there? Who and why?", "迟到多少分钟后会让给别人？迟到还能缩短服务吗？": "When do you give away a late client’s slot? Can you shorten the service?", "现在不到两小时取消算一次，累计两次要打电话。要改成多久、几次？多久清零，谁能通融？": "Cancelling within two hours adds a strike. Two strikes require phone booking. Should these rules change? When do strikes expire and who can waive them?", "多人一起没来，怎么算？|整组算一次|按没来的人数算|店里自己决定": "What if a whole group misses a booking?|One strike for the group|One for each absent guest|Salon decides", "目前提前一天只提醒新客和有记录的人，回复 C 表示会来。要提醒谁？|维持现状|所有人|不发提醒|另定时间": "Only new clients and those with strikes get a reminder one day ahead. They can reply C. Who should get one?|Keep as is|Everyone|Nobody|Different timing", "改期、取消或没回短信时，你最怕出什么问题？客人共用一个手机号怎么办？": "What worries you about moves, cancellations or unanswered texts? What about shared phones?", "前台和店员": "Staff and front desk", "忙的时候最方便怎么处理新预约？|手机点一下|前台平板点一下|语音|让前台代办": "When busy, how do you want to handle requests?|Phone tap|Tablet tap|Voice|Delegate to reception", "平板用什么语言读、你用什么语言回答？店里有客人时，哪些内容不要念出来？": "Which language should the tablet speak and listen for? What should it never read aloud?", "语音听错时怎么撤回？要不要读一遍让你确认？": "How should a mistaken command be undone? Should the tablet repeat it first?", "电话和临时进店的客人由谁登记？忙到没空登记时，怎么避免和网上预约撞时间？": "Who enters calls and walk-ins? How do we avoid double bookings if nobody can enter them immediately?", "每天结束谁来核对到店情况？默认算做完，还是每笔都要勾选？": "Who reviews attendance at closing? Assume completed or check each visit?", "师傅只看自己的安排、客人名字和项目，够不够？要用哪些语言？谁能看电话号码、改班或查客人？": "Are first names, services and personal schedules enough for technicians? Which languages? Who can view phones, edit shifts or look up clients?", "漏接电话要不要自动发预约链接？回拨用哪部电话？原店号码要保留吗？": "Should missed calls trigger booking texts? Which number should ring for callbacks? Keep the salon number?", "预约链接想用什么网址？短信、电话和网站每月预算多少？谁负责维护？": "Preferred website address? Monthly budget for phone, texts and hosting? Who maintains it?", "断网、平板没电或者短信没收到时，店里要怎样用纸本或电话继续接单？": "How do you keep taking bookings during outages, a dead tablet or undelivered texts?", "最后还有什么想改": "Final thoughts", "如果明天就开始用，哪件事一定要先修好？": "What would have to be fixed before opening tomorrow?", "还有什么不对、看不懂或不符合店里习惯的地方？随便说，越具体越好。": "What else is confusing, incorrect or different from how the salon works?", "想找哪几位客人或员工试用？怎么判断比手写预约好用？": "Who should try this next? How would you know it beats the paper book?", "字和按钮大小合适吗？": "Are the text and buttons big enough?", "合适": "Yes", "字要更大": "Larger text", "按钮要更大": "Larger buttons", "两样都要更大": "Both larger", "打开第一页，你希望客人看到什么？": "What should clients see first?", "先显示一个项目和空档": "One selected service and times", "直接列出最常做的六项": "Six common services", "先选项目，不要预选": "Choose a service first", "客人找不到项目时怎么办？": "What if a service is missing?", "只显示能网上约的项目": "Only show online options", "也列出只能电话约的项目": "Include phone-only services", "按类别提示打电话": "Suggest calling by category", "普通修手 20 分钟，修脚 30 分钟，合做写了 75 分钟。该留多少？": "A manicure takes 20 minutes and a pedicure 30. The combined entry says 75. How much time should we reserve?", "50 分钟": "50 minutes", "75 分钟": "75 minutes", "看情况，下面说明": "It depends — explain below", "记事本上的 SP 是什么？": "What does SP mean in the notes?", "甲油胶修脚": "Shellac pedicure", "水疗修脚": "Spa pedicure", "其他，下面说明": "Other — explain below", "水晶甲彩绘加 15 分钟，生物凝胶甲彩绘加 5 分钟，对吗？": "Is nail art 15 extra minutes for acrylic and 5 for bio gel?", "两项都对": "Both correct", "需要改": "Needs changes", "看图案复杂度": "Depends on the design", "客人可以指定美甲师吗？": "Can clients request a technician?", "可以": "Yes", "不可以": "No", "只限熟客": "Regulars only", "只限部分项目": "Certain services only", "指定的师傅没空时怎么办？": "If that technician is busy, what should happen?", "让客人选换人或换时间": "Offer another person or time", "只给这位师傅的其他时间": "Show only their next openings", "打电话问": "Call the salon", "多人一起没来，怎么算？": "What if a whole group misses a booking?", "整组算一次": "One strike for the group", "按没来的人数算": "One for each absent guest", "店里自己决定": "Salon decides", "目前提前一天只提醒新客和有记录的人，回复 C 表示会来。要提醒谁？": "Only new clients and those with strikes get a reminder one day ahead. They can reply C. Who should get one?", "维持现状": "Keep as is", "所有人": "Everyone", "不发提醒": "Nobody", "另定时间": "Different timing", "忙的时候最方便怎么处理新预约？": "When busy, how do you want to handle requests?", "手机点一下": "Phone tap", "前台平板点一下": "Tablet tap", "语音": "Voice", "让前台代办": "Delegate to reception", "预约到店": "Book a visit", "更换项目": "Change service", "选一天": "Choose a day", "人数和美甲师": "Guests and technician", "核对预约": "Review booking", "查看短信": "Check your texts", "等待店里确认": "Waiting for approval", "店里无法接单": "Request declined", "这个时间刚被订走": "Time just taken", "已经约过了": "Already booked", "已有一笔预约": "One booking already open", "请打电话预约": "Please call to book", "暂时无法确认": "Result unknown", "网上预约已暂停": "Online booking paused", "模拟短信": "Sample text", "选择新时间": "Pick a new time", "确认改时间吗？": "Confirm new time?", "改期成功": "Booking moved", "确定取消吗？": "Cancel this booking?", "预约已取消": "Booking cancelled", "模拟提醒短信": "Sample reminder", "已回复 C": "Replied C", "模拟拨号": "Simulated call", "模拟未接来电短信": "Missed call text", "暂时看不到空档": "Cannot load times", "改期未成功": "Could not move booking", "店里接听了": "Salon answered", "查看预约申请": "Review request", "水晶甲全套": "Acrylic full set", "水晶甲补甲": "Acrylic refill", "光疗甲全套（UV）": "UV gel full set", "光疗甲补甲（UV）": "UV gel refill", "太阳甲全套": "Solar gel full set", "太阳甲补甲": "Solar gel refill", "生物凝胶甲全套（Bio Gel）": "Bio gel full set", "生物凝胶甲补甲（Bio Gel）": "Bio gel refill", "蘸粉甲全套": "Dipping gel full set", "蘸粉甲补甲": "Dipping gel refill", "修补指甲": "Nail repair", "卸甲": "Nail removal", "普通修手": "Regular manicure", "普通修脚": "Regular pedicure", "普通修手＋普通修脚": "Regular manicure + pedicure", "甲油胶修手（Shellac）": "Shellac manicure", "甲油胶修脚（Shellac）": "Shellac pedicure", "甲油胶修手＋普通修脚": "Shellac manicure + regular pedicure", "甲油胶修手＋甲油胶修脚": "Shellac manicure + pedicure", "水疗修手": "Spa manicure", "水疗修手＋水疗修脚": "Spa manicure + pedicure", "手部换甲油": "Polish change (hands)", "脚部换甲油": "Polish change (toes)", "水晶甲彩绘": "Acrylic nail art", "生物凝胶甲彩绘": "Bio gel nail art", "法式设计": "French design", "儿童修手": "Kids’ manicure", "儿童修脚": "Kids’ pedicure", "儿童修手＋修脚": "Kids’ manicure + pedicure", "儿童手部换甲油": "Kids’ polish change (hands)", "儿童脚部换甲油": "Kids’ polish change (toes)", "眉毛＋上唇": "Brows + upper lip", "眉毛": "Brows", "上唇": "Upper lip", "下巴": "Chin", "全脸": "Full face", "腋下": "Underarm", "全臂": "Full arm", "半臂": "Half arm", "全腿": "Full leg", "半腿": "Half leg", "胸部": "Chest", "背部": "Back", "比基尼线": "Bikini", "巴西式脱毛": "Brazilian", "染眉": "Brow tint", "＋彩绘": " + nail art", "普通话由设备朗读。没有声音时请检查音量，或切换到系统浏览器。": "Narration uses your device voice. If silent, check your volume or use your system browser.", "我来试试": "Try it now", "哪一段没讲清楚？": "What could be clearer?"};
+const phrase=new RegExp(Object.keys(dictionary).filter(k=>!k.includes('|')).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+function tr(text){
+ if(!en||!text)return text;
+ return text.replace(/(\d+)月(\d+)日 周([日一二三四五六])/g,(_,m,d,w)=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat']['日一二三四五六'.indexOf(w)]+', '+(m==='3'?'Mar':'Apr')+' '+d)
+ .replace(/(上午|下午) (\d+:\d+)/g,(_,m,t)=>t+(m==='上午'?' AM':' PM')).replace(/(\d+) 位/g,(_,n)=>n+(n==='1'?' guest':' guests'))
+ .replace(phrase,k=>dictionary[k]).replace(/　/g,' ').replace(/）/g,')').replace('＋ ','+ ').replace(/([a-zA-Z])Notes$/, '$1 notes')
+}
+function translate(root){
+ if(!en)return;
+ function visit(node){
+  if(node.nodeType===3){node.nodeValue=tr(node.nodeValue);return}
+  if(node.nodeType!==1)return;
+  if(node.hasAttribute('placeholder'))node.setAttribute('placeholder',tr(node.getAttribute('placeholder')));
+  if(node.tagName==='TEXTAREA'||node.hasAttribute('data-literal'))return;
+  if(node.tagName==='OPTION'&&!node.hasAttribute('value'))node.setAttribute('value',node.textContent);
+  for(let child=node.firstChild;child;child=child.nextSibling)visit(child)
+ }
+ visit(root)
+}
+function language(){
+ document.documentElement.lang=en?'en':'zh-Hans';document.title=L('Rainbow Nail · 预约体验','Rainbow Nail · Booking review');
+ $('lang').textContent=L('English','中文');$('lang').lang=en?'zh-Hans':'en';zoom()
+}
+function toggleLanguage(){
+ const top=window.scrollY,opens=Array.from(app.querySelectorAll('details')).map(d=>d.open);
+ inputSave();const draft=Array.from(app.querySelectorAll('input,select,textarea')).filter(el=>el.id&&el.id!=='out'&&el.id!=='chap').map(el=>[el.id,el.value]);
+ const was=playing;en=!en;a.language=en?'en':'zh';save();language();
+ try{let u=new URL(location.href);u.searchParams.set('lang',a.language);history.replaceState(null,'',u)}catch(e){}
+ if(page==='film')movie(part,was);
+ else if(page==='demo')screen(s.p);
+ else if(page==='work')work(panel);
+ else ({home,cases:list,questions:ask,menu,export:send})[page]();
+ Array.from(app.querySelectorAll('details')).forEach((el,i)=>el.open=!!opens[i]);
+ draft.forEach(([id,val])=>{if($(id))$(id).value=val});window.scrollTo(0,top)
+}
+$('lang').onclick=toggleLanguage;
+const roles=()=>[L('顾客','Customer'),L('店主','Owner'),L('美甲师','Technician'),L('前台平板','Front desk')];
+function home(){
+ page='home';
+ const info=[['选项目、预约、改期和取消','Choose a service, book, move or cancel'],['审批、排班、接待和结算','Review requests, fill gaps and close out'],['下一位客人、休息和提醒','Next visit, breaks and alerts'],['查看全店、语音和锁屏','Day board, voice and screen lock']];
+ display('<section class="hero">'+tag(L('万锦店　·　试用版','MARKHAM　/　PRACTICE MODE'))+title(L('妈妈，帮我试试<br>预约顺手吗？','Try a day at the salon'))+para(L('选个身份试一试。这里只是演示，不会真的预约、拨号或发短信。','Choose a role. All visits, calls and texts are simulated.'))+P(L('▶　看普通话讲解','▶　Watch the walkthrough'),'film')+'</section>'+
+ '<h2>'+L('想先试哪个身份？','Choose a role')+'</h2><div class="roles">'+roles().map((name,i)=>B('<span class="num">0'+(i+1)+'　→</span><strong>'+name+'</strong><small>'+L(...info[i])+'</small>',i?'@'+['','owner','tech','desk'][i]:'start0','role')).join('')+'</div>'+
+ line(L('试试交接一笔预约','Follow one appointment'),'@tour',L('顾客申请 → 店主审批 → 师傅接单','Client request → approval → technician'))+
+ line(L('换个顾客情景','Customer scenarios'),'cases',L('23 种情况，包括断网和改约失败','23 cases, including outages and failed moves'))+
+ '<details><summary>'+L('想先自己试？给你一个小任务','Try a task without instructions')+'</summary>'+para(L('假设你和朋友明天都要做普通修脚，想同时开始。试着约好两个人，再把时间改到下午。哪一步需要我帮忙？','Book two regular pedicures together tomorrow. Now move both to the afternoon. Where did you get stuck?'))+B(L('从头试一次','Start the task'),'start0')+'</details><h2>'+L('告诉我哪里要改','Review and feedback')+'</h2>'+
+ line('核对店里的项目','menu',count()+L(' / 47 项已核对',' / 47 reviewed'))+line(L('回答几个问题','Salon questionnaire'),'questions',L('预约规则、店里怎么安排、哪些地方要改','Booking rules, operations and changes'))+line('整理意见并分享','export',L('可以分几次发给我','Send in parts if you prefer'))+area('general',L('想直接跟我说的话','Anything else?'))+'<p id="draft">'+saved()+'</p>'+para(L('正式版给客人看的是英文。请不要填写真实客人的资料。','The customer app will be in English. Never enter real client details.')),false)
+}
+let panel='owner',role=1,store=0,day=0,focusIdx=0,minute=600,offline=false,alerts=false,signed=true,pin=false,heard='',speechLang=0,notify='',closing={},sample=null,staff=[],jobs=[],rests=[],catalog=[],shift={},paper=false,delegated=false;
+const staffLabel=i=>staff[i]||'—',loc=()=>store?L('二店','Second salon'):L('万锦','Markham'),time=m=>L(m>=720?'下午 ':'上午 ','')+(Math.floor(m/60)%12||12)+':'+String(m%60).padStart(2,'0')+L('',m>=720?' PM':' AM'),dayLabel=d=>d<2?[L('今天','Today'),L('明天','Tomorrow')][d]:tr(dates[d]);
+const menuName=i=>i<47?tr(names[i]):catalog[i].title;
+const statusText=k=>({wait:L('待审批','Pending'),ok:L('已确认','Confirmed'),cancel:L('已取消','Cancelled'),no:L('未到','No-show'),done:L('已完成','Completed'),decline:L('已拒绝','Declined')})[k];
+function resetDay(){
+ staff=['Mei','Ann','Lily'];day=0;minute=600;store=0;rests=[];closing={};shift={};paper=false;sample=null;offline=false;alerts=false;signed=true;pin=false;heard='';delegated=false;focusIdx=0;
+ catalog=names.map((_,i)=>({min:dur[i]||0,active:true,skill:[0,1,2].filter(j=>!(j===2&&i===0))}));
+ jobs=[['Mia',540,0,13,'ok'],['Ivy',555,1,12,'ok'],['Lena',600,1,0,'ok'],['Jo',630,0,12,'wait'],['May',660,2,13,'wait'],['Rose',690,0,13,'ok'],['Eve',870,1,15,'ok'],['Ella',840,0,12,'ok',1],['Jess',660,1,12,'ok',0,1],['Ana',570,0,13,'done',0,1]].map(([name,m,t,id,status,d=0,shop=0],i)=>({name,m,t,id,status,d,shop,len:dur[id],phone:'416-555-01'+(20+i),reply:i===4||i===5}));
+}
+resetDay();
+const here=()=>jobs.filter(j=>j.shop===store&&j.d===day),active=j=>j.status==='ok'||j.status==='wait',queue=()=>jobs.filter(j=>j.shop===store&&j.status==='wait'),overlap=(m,l,j)=>j.m<m+l&&m<j.m+j.len;
+function busy(t,m,len,d=day,except=null,shop=store){
+ return m<540||m+len>(shift[[shop,d,t]]||1080)||jobs.some(j=>j!==except&&j.shop===shop&&j.d===d&&j.t===t&&active(j)&&overlap(m,len,j))||rests.some(j=>j.shop===shop&&j.d===d&&t===j.t&&overlap(m,len,j))
+}
+function bookable(t,id,m,len,d,omit=null){return catalog[id].skill.includes(t)&&!busy(t,m,len,d,omit)}
+function action(label,key,kind=''){return B(label,'@'+key,kind)}
+const major=(label,key)=>action(label,key,'primary'),selectBox=(label,id,opts,selected)=>'<label>'+label+'<select id="'+id+'">'+opts.map(([k,v])=>'<option value="'+k+'" '+(String(k)===String(selected)?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>';
+const personOpts=()=>staff.map((n,i)=>[i,n]),dateOpts=()=>dates.map((_,i)=>[i,dayLabel(i)]),timeOpts=()=>Array.from({length:36},(_,i)=>[540+i*15,time(540+i*15)]);
+const sections=['owner','tech','desk'],sub=s=>'<h2>'+s+'</h2>',wrap=t=>'<div class="card">'+t+'</div>';
+function request(j,mask){
+ let i=jobs.indexOf(j);
+ return wrap(tag(dayLabel(j.d)+' · '+time(j.m)+'　'+staffLabel(j.t))+'<strong>'+j.name+' · '+menuName(j.id)+'</strong>'+para((mask?'••• '+j.phone.slice(-4):j.phone)+(j.reply?L(' · 已回复短信',' · Replied C'):''))+grid(major(L('同意','Approve'),'accept:'+i)+action(L('拒绝','Decline'),'reject:'+i)+action(L('致电','Call'),'call:'+i))+(mask?action(L('模拟语音指令','Simulate voice command'),'voice:'+i):''))
+}
+function description(j){return dayLabel(j.d)+' · '+time(j.m)+' – '+time(j.m+j.len)+'<br>'+j.name+' · '+menuName(j.id)+' · '+staffLabel(j.t)+(j.extra?L('＋彩绘',' + art'):'')}
+function roleNav(){return '<nav>'+roles().slice(1).map((n,i)=>action(n,sections[i],role===i+1?'on':'')).join('')+'</nav>'}
+let dateReturn='';function selectDay(){dateReturn=panel;return grid([0,1].map(i=>action(dayLabel(i),'date:'+i,day===i?'on':'')).join('')+action(day>=2?dayLabel(day):L('更多日期','Dates'),'calendar'))}
+function feedback(k){return note('意见·'+['','店主','美甲师','前台平板'][role]+'·'+k,L('这一步哪里需要改？','What would you change on this screen?'))}
+function board(tablet){
+ return '<div class="board">'+staff.map((n,i)=>{
+ const entries=here().filter(j=>active(j)&&j.t===i).concat(rests.filter(j=>j.t===i&&j.d===day&&j.shop===store)).sort((a,b)=>a.m-b.m);
+ return '<section>'+tag(n)+(!entries.length?para(L('没有预约','No appointments')):entries.map(j=>{let txt=time(j.m)+' · '+(j.name?j.name:L('休息','Break'))+'<small>'+(j.name?menuName(j.id)+' · '+statusText(j.status):time(j.m+j.len))+'</small>';return tablet||!j.name?'<div class="'+(j.status==='wait'?'rose':'card')+'">'+txt+'</div>':action(txt,'detail:'+jobs.indexOf(j))}).join(''))+'</section>'}).join('')+'</div>'
+}
+function work(k,msg=''){
+ page='work';panel=k;
+ let t='',h='',j=jobs[focusIdx],list=queue(),my=here().filter(j=>active(j)&&j.t===0&&j.m+j.len>=(day?540:600)).sort((a,b)=>a.m-b.m);
+ const homeRole=sections[role-1],back=action(L('返回','Back'),homeRole),more=(cn,english,to,desc='')=>line(L(cn,english),'@'+to,desc),d=dayLabel(day);
+ if(k==='tour'){h=L('跟着一笔预约走','Follow one appointment');t=para(L('这个例子从顾客提交申请开始。每一步都可以换身份，看看下一位会收到什么。','Submit a sample request, then follow the same appointment across all four views.'))+card(L('用示例资料选一个时间，输入验证码后点「交给店主审批」。同意后，打开美甲师日程。','Pick a time, use the sample code and send the request to the owner. After approval, open the technician schedule.'))+P(L('开始预约','Book as a customer'),'start0')+(sample?action(L('查看上次结果','Last result'),'receipt'):'')}
+ if(k==='owner'){
+ h=L('店主工作台','Owner dashboard');t=tag(loc()+' · '+d+' · '+time(600))+major(L('待审批','Requests')+'　'+list.length,'requests')+grid(action(L('临时进店','Walk-in'),'walk')+action(L('电话预约','Phone booking'),'phone'),'two')+selectDay()+sub(L('谁有空？','Who’s free?'))+selectBox(L('查看时间','Check availability'),'lookup',timeOpts(),minute)+para(L('按普通修手计算 · ','Regular manicure · ')+catalog[12].min+' min')+
+ staff.map((n,i)=>[i,n,(day>0||minute>=600)&&catalog[12].active&&!busy(i,minute,catalog[12].min)&&catalog[12].skill.includes(i)]).sort((a,b)=>b[2]-a[2]).map(([i,n,free])=>action('<span>'+n+'<small>'+time(minute)+' · '+(free?L('有空','Available'):L('无法接单','Unavailable'))+'</small></span><em>'+(free?L('预约','Book'):L('看日程','Schedule'))+'</em>',free?'gap:'+i:'schedule','line')).join('')+
+ more('全店日程与改约','Schedule & changes','schedule')+more('收工核对','Check attendance','close')+more('排班、服务和员工','Shifts, services & staff','settings')+more('两店统计与切换','Compare or switch salons','stats')+action(L('模拟收到新预约通知','Simulate a booking alert'),'alert')
+ }
+ if(k==='calendar'){h=L('选择日期','Choose a date');t=grid(dateOpts().map(([i,n])=>action(n,'date:'+i)).join(''),'two')}
+ if(k==='requests'||k==='desk'){
+ const tablet=k==='desk';h=tablet?L('前台平板','Front desk'):L('预约申请','Requests');
+ t=tag(loc()+' · '+L('待审批','Pending')+' '+list.length)+(tablet?grid(action(L('锁屏','Lock'),'lock')+action(L('语音设置','Voice settings'),'voiceSettings'),'two'):'')+'<div class="split"><div>'+(list.map(x=>request(x,tablet)).join('')||card(L('申请全部处理完了。','All requests handled.')))+(sample&&sample.status!=='wait'?action(L('看顾客收到的结果','See the client’s result'),'receipt'):'')+'</div>'+(tablet?'<div>'+selectDay()+board(true)+'</div>':'')+'</div>';
+ }
+ if(k==='reject'||k==='call'){h=k==='call'?L('模拟回拨','Simulated callback'):L('确定拒绝吗？','Decline request?');t=card(description(j))+para(k==='call'?L('先打给店里，再接通顾客。这里不会拨号，申请仍保留。','The salon’s phone rings first, then connects to the client. No call is placed. The time stays held.'):L('会释放时间，并通知客人。','This releases the time and notifies the client.'))+(k==='call'?'':major(L('确定拒绝','Yes, decline'),'decline:'+focusIdx))+action(L('返回申请','Back to requests'),role===3?'desk':'requests')}
+ if(k==='schedule'){h=L('全店日程','Salon schedule');t=selectDay()+board(false)+action(L('添加预约','Add booking'),'phone')}
+ if(['walk','phone','edit'].includes(k)){
+ let edit=k==='edit',walk=k==='walk';h=edit?L('改时间或换师傅','Move or reassign'):walk?L('临时进店','Walk-in'):L('电话预约','Phone booking');
+ t=(edit?card(description(j)):selectBox(L('示例客人','Sample client'),'guest',[[0,'Sam'],[1,'Kim'],[2,L('未留名','Anonymous')]],0)+selectBox(L('项目','Service'),'service',catalog.map((v,i)=>[i,menuName(i)]).filter(([i])=>catalog[i].active&&catalog[i].min&&category(i)!==3),12))+
+ selectBox(L('美甲师','Technician'),'worker',personOpts(),edit?j.t:focusIdx)+
+ (walk?card(L('现在 · 今天上午 10:00','Now · Today, 10 AM')):selectBox(L('日期','Date'),'date',dateOpts(),edit?j.d:day)+selectBox(L('开始时间','Start'),'begin',timeOpts(),edit?j.m:minute))+
+ '<p id="error" role="alert"></p>'+major(L('保存预约','Save booking'),'savevisit')+action(L('放弃修改','Discard changes'),edit?'detail:'+focusIdx:'owner')
+ }
+ if(k==='detail'){h=L('预约详情','Visit details');t=card(description(j))+para(j.phone+(j.reply?L(' · 已回复短信',' · Replied C'):''))+major(L('改时间或换人','Move or reassign'),'edit')+action(L('重发管理链接','Resend management link'),'resend')+action(L('取消预约','Cancel booking'),'cancel')+action(L('返回日程','Back to schedule'),'schedule')}
+ if(k==='cancel'){h=L('谁提出取消？','Who requested cancellation?');t=card(description(j))+para(L('顾客在两小时内取消会记一次。店里取消不记。','Client cancellations within two hours add one strike. Salon cancellations never do.'))+action(L('顾客要求，确认取消','Client requested · cancel'),'clientCancel')+action(L('店里要求，确认取消','Salon requested · cancel'),'salonCancel')+action(L('保留原预约','Keep booking'),'detail:'+focusIdx)}
+ if(k==='close'){h=L('收工核对','Attendance');let ended=here().filter(j=>j.status==='ok'&&(!day&&j.m+j.len<=600));t=para(L('只核对已结束的预约。默认已到，未到的请点一下。','Only ended visits appear. Mark exceptions before saving.'))+(ended.length?ended.map(j=>{let i=jobs.indexOf(j);return action(description(j)+'<br> '+(closing[i]?L('✕ 未到','✕ No-show'):L('✓ 已到','✓ Attended')),'mark:'+i,closing[i]?'on':'')}).join('')+major(L('保存核对结果','Save attendance'),'saveclose'):card(L('没有需要核对的预约。','No visits left to review.')))+action(L('查看统计','See totals'),'stats')}
+ if(k==='settings'){h=L('管理店铺','Manage salon');t=more('调整班次','Edit a shift','shift')+more('管理项目与时长','Services & durations','catalog')+more('员工与技能','Team & skills','skills')+more('导入纸本熟客','Import regulars','import')}
+ if(k==='shift'){h=L('调整班次','Edit a shift');t=selectDay()+selectBox(L('美甲师','Technician'),'worker',personOpts(),0)+selectBox(L('下班时间 · 上午九点上班','Shift end · starts 9 AM'),'end',[[600,time(600)],[720,time(720)],[840,time(840)],[1020,time(1020)],[1080,time(1080)]],shift[[store,day,0]]||1080)+'<p id="error" role="alert"></p>'+major(L('保存班次','Save shift'),'saveshift')+action(L('去日程处理冲突','Resolve in schedule'),'schedule')}
+ if(k==='catalog'){h=L('服务项目','Services');t=para(L('这里只改店主演示。核对问卷和正式菜单不会变。','These edits affect the owner simulation only. Your questionnaire and real menu are unchanged.'))+action(L('增加示例项目','Add sample service'),'addservice')+catalog.map((v,i)=>action(menuName(i)+' · '+(!v.active?L('已隐藏','Hidden'):v.min?v.min+' min':L('缺时间','Needs duration')),'service:'+i)).join('')}
+ if(k==='service'){let v=catalog[focusIdx];h=menuName(focusIdx);t='<label>'+L('预留分钟','Duration in minutes')+'<input id="duration" type="number" min="1" max="540" value="'+(v.min||'')+'"></label><p id="error" role="alert"></p>'+major(L('保存时长并启用','Set duration and enable'),'duration')+action(L('隐藏项目','Hide service'),'hide')+action(L('返回菜单','Back to services'),'catalog')}
+ if(k==='skills'){h=L('员工与技能','Team & skills');t=action(L('添加示例员工','Add sample employee'),'addstaff')+selectBox(L('选择项目','Select service'),'skill',catalog.map((_,i)=>[i,menuName(i)]),focusIdx)+staff.map((n,i)=>action(n+' · '+(catalog[focusIdx].skill.includes(i)?L('✓ 可做','✓ Qualified'):L('不能做','Not qualified')),'toggle:'+i)).join('')+para(L('点击切换技能，排新预约时会检查。','Tap to toggle. New staff bookings check qualifications.'))}
+ if(k==='import'){h=L('从纸本导入','Import regulars');t=card('Nina · 416-555-0140<br>Jay · 416-555-0141')+para(L('导入后视为熟客，可直接确认。这里只使用示例。','Imported clients can book instantly. Sample records only.'))+(paper?tag(L('已导入两人','Two imported')):major(L('确认导入','Import both'),'paper'))}
+ if(k==='stats'){h=L('两店统计','Salon comparison');t=para(L('演示周 · 销售额按每次完成服务 30 加元举例。','Sample week. Revenue assumes $30 per completed visit.'))+[0,1,2].map(i=>{let arr=jobs.filter(j=>i===2||j.shop===i),done=arr.filter(j=>j.status==='done').length;return wrap(tag([L('万锦','Markham'),L('二店','Second salon'),L('合计','Combined')][i])+L('预约记录','Records')+' '+arr.length+' · '+L('完成','Completed')+' '+done+' · '+L('未到','Missed')+' '+arr.filter(j=>j.status==='no').length+'<br>CAD $'+30*done+(i===2?'':action(L('切换到这家店','Open this salon'),'store:'+i)))}).join('')}
+ if(k==='tech'){
+ h=L('我的日程','My schedule');
+ if(!signed)t=para(L('模拟员工登录 · 使用 123456','Practice staff sign-in · use 123456'))+'<label>'+L('验证码','Code')+'<input id="signcode" inputmode="numeric"></label><p role="alert" id="error"></p>'+major(L('登录','Sign in'),'signin');
+ else {
+ const entries=my.filter(j=>j.status==='ok');
+ t=tag('Mei · '+loc())+(offline?card(L('离线 · 上午 10:00 的快照。暂时不能修改。','Offline · 10 AM snapshot. Changes unavailable.')):selectDay())+sub(L('下一位','Up next'))+(entries.length?entries.map((j,i)=>(i?wrap:card)('<strong>'+time(j.m)+' · '+j.name+'</strong><br>'+menuName(j.id)+(j.extra?L('＋彩绘',' + art'):'')+' · '+j.len+' min')).join(''):para(L('没有后续预约。','No upcoming appointments.')))+
+ rests.map((r,i)=>r.d===day&&r.shop===store?action(time(r.m)+' – '+time(r.m+r.len)+' · '+L('取消休息','Remove break'),'unblock:'+i):'').join('')+action(L('预留休息时间','Block time'),'block')+action(offline?L('恢复网络','Reconnect'):L('模拟断网','Simulate offline'),'network')+action(alerts?L('关闭模拟通知','Disable sample alerts'):L('开启模拟通知','Enable sample alerts'),'alerts')+action(L('退出登录','Sign out'),'signout')
+ }}
+ if(k==='block'){h=L('休息时间','Block time');t=selectBox(d,'begin',timeOpts(),720)+selectBox(L('分钟','Minutes'),'len',[[15,15],[30,30],[60,60]],30)+'<p role="alert" id="error"></p>'+major(L('确认预留','Save break'),'addblock')}
+ if(k==='unblock'){h=L('取消这段休息？','Remove this break?');t=card(time(rests[focusIdx].m)+' · '+rests[focusIdx].len+' min')+major(L('确认取消','Remove break'),'remove')}
+ if(k==='lock'){h=L('前台已锁定','Tablet locked');t=para(L('仅模拟锁屏，输入 2468 试用。','Practice lock only. Enter 2468.'))+'<label>'+L('平板密码','Tablet PIN')+'<input id="pin" autocomplete="off" type="password" inputmode="numeric" maxlength="4"></label><p id="error" role="alert"></p>'+major(L('解锁','Unlock'),'unlock')}
+ if(k==='voiceSettings'){h=L('语音设置','Voice settings');t=para(L('选择演示口令。这里不调用麦克风。','Choose sample command words. This demo never uses the microphone.'))+['普通话','English','廣東話','Tiếng Việt'].map((n,i)=>action(n,'lang:'+i,speechLang===i?'on':'')).join('')+card(commands().join(' · '))+action(L('试试锁屏','Practice tablet lock'),'lock')}
+ if(k==='voice'){h=L('模拟语音指令','Practice a voice command');t=card(description(j))+para(L('点一下模拟平板听到的词。可以在下一步撤回。','Tap what the tablet thinks it heard. You can undo it before it takes effect.'))+commands().map((n,i)=>action(n,'hear:'+i)).join('')+action(L('模拟听错了','Simulate a misheard word'),'hear:1')}
+ if(k==='readback'){h=L('听到的是…','Heard…');t=card('<strong class="big">'+commands()[heard]+'</strong><br>'+description(j))+major(L('听错了，撤回','Undo misheard command'),'desk')+action(L('模拟等待结束，执行','Finish countdown and apply'),'apply')}
+ if(k==='receipt'&&sample){h=L('顾客看到的结果','Client’s view');t=card(statusText(sample.status)+'<br>'+description(sample))+para(sample.status==='wait'?L('时间暂留，仍要等店里确认。','Time held. The salon still needs to approve.'):sample.status==='ok'?L('确认短信已模拟发出。','Confirmation text simulated.'):L('这笔预约不再占用时间。','The slot is no longer held.'))+action(L('查看师傅日程','See technician schedule'),'followtech')}
+ if(k==='reset'){h=L('重置演示日程？','Reset the sample schedule?');t=para(L('问卷和意见都会保留。','Your answers and notes will be preserved.'))+major(L('确定重置','Reset schedule'),'resetgo')}
+ const blocked=k==='lock'||k==='tech'&&!signed;
+ display((blocked?'':roleNav())+title(h)+(msg?'<div role="status" class="rose">'+esc(msg)+'</div>':'')+t+(!blocked&&k!==homeRole?back:'')+feedback(k)+(!blocked?action(L('重置示例日程','Reset sample day'),'reset','plain'):'')+para(L('演示模式 · 不会真的打电话或发短信。','Demo only. No calls or messages are sent.')))
+ if($('lookup'))$('lookup').onchange=e=>{minute=+e.target.value;work('owner')};
+ if($('skill'))$('skill').onchange=e=>{focusIdx=+e.target.value;work('skills')}
+}
+function commands(){return [['同意','拒绝','打电话'],['Approve','Decline','Call'],['接受','唔接','打電話'],['Đồng ý','Từ chối','Gọi']][speechLang]}
+function ops(x){
+ let [k,num]=x.slice(1).split(':'),i=Number(num),r=sections[role-1],err=v=>$('error').textContent=v,done=(v)=>work(r,v),taken=L('时间冲突、超出班次或技能不符。原有安排未改。','Conflict, shift limit or missing skill. No changes made.');
+ if(sections.includes(k)){role=sections.indexOf(k)+1;if(k!=='tech')offline=false;return work(k==='desk'&&pin?'lock':k)}
+ if(k==='tour'){role=1;return work('tour')}
+ if(k==='date'){day=i;return work(dateReturn||r)}
+ if(k==='gap'){focusIdx=i;return work('phone')}
+ if(k==='walk'||k==='phone'){focusIdx=k==='walk'?Math.max(0,staff.findIndex((_,t)=>bookable(t,12,600,catalog[12].min,0))):0;return work(k)}
+ if(offline&&k==='unblock')return done(L('请先恢复网络。','Reconnect first.'));if(['detail','service','voice','unblock','call','reject'].includes(k)){focusIdx=i;return work(k)}
+ if(k==='skills'){focusIdx=12;return work(k)}
+ if(k==='savevisit'){
+ let edit=panel==='edit',walk=panel==='walk',j=jobs[focusIdx],t=+$('worker').value,id=edit?j.id:+$('service').value,d=walk?0:+$('date').value,m=walk?600:+$('begin').value,len=edit?j.len:catalog[id].min;
+ if(!edit&&!$('service').value)return err(L('请先启用一个项目。','Enable a service first.'));if((!d&&m<600)||!bookable(t,id,m,len,d,edit?j:null))return err(taken);
+ if(edit)Object.assign(j,{m,t,d});else jobs.push({name:['Sam','Kim','—'][+$('guest').value],phone:$('guest').value==='2'?'—':'416-555-0188',m,t,d,shop:store,len,id,status:'ok'});
+ day=d;return work('schedule',L('预约已保存','Booking saved'))
+ }
+ if(k==='accept'||k==='decline'){let j=jobs[i];if(j.status!=='wait')return done(L('已处理','Already handled'));j.status=k==='accept'?'ok':'decline';return work(role===3?'desk':'requests',j.name+' · '+statusText(j.status)+L(' · 模拟短信已发',' · Sample text sent'))}
+ if(k==='resend')return work('detail',L('已模拟发送新链接。旧链接失效。','Simulated new link sent. Old link expired.'))
+ if(k==='salonCancel'||k==='clientCancel'){let j=jobs[focusIdx];j.status='cancel';return work('schedule',k==='clientCancel'&&!j.d&&j.m>=600&&j.m<720?L('已取消，记一次临时取消。','Cancelled. One late strike.'):L('已取消，不记过。','Cancelled without a strike.'))}
+ if(k==='mark'){closing[i]=!closing[i];return work('close')}
+ if(k==='saveclose'){here().filter(j=>j.status==='ok'&&!day&&j.m+j.len<=600).forEach(j=>j.status=closing[jobs.indexOf(j)]?'no':'done');return work('close',L('已保存，未到记一次。','Saved. Each no-show adds a strike.'))}
+ if(k==='saveshift'){let t=+$('worker').value,end=+$('end').value;let conflicts=here().filter(j=>j.t===t&&active(j)&&j.m+j.len>end);if(conflicts.length)return err(L('请先安排这些客人：','Move or cancel first — ')+conflicts.map(j=>j.name).join(', '));shift[[store,day,t]]=end;return work('owner',L('班次已更新','Shift updated'))}
+ if(k==='addservice'){focusIdx=catalog.push({title:'Chrome '+(catalog.length-46),min:0,active:false,skill:[0]})-1;return work('service')}
+ if(k==='duration'||k==='hide'){let v=catalog[focusIdx];if(k==='duration'){const len=+$('duration').value;if(!Number.isInteger(len)||len<1||len>540)return err(L('请输入 1 到 540 分钟','Use 1–540 minutes'));v.min=len}v.active=k==='duration';return work('catalog',L('示例菜单已更新','Sample menu updated'))}
+ if(k==='addstaff'){if(staff.length<6)staff.push(['Eva','Kay','Sue'][staff.length-3]);return work('skills',L('点击名字分配项目。','Tap a name to assign a service.'))}
+ if(k==='toggle'){let v=catalog[focusIdx];v.skill=v.skill.includes(i)?v.skill.filter(t=>t!==i):v.skill.concat(i);return work('skills')}
+ if(k==='paper'){paper=true;return work('import')}
+ if(k==='store'){store=i;day=0;return work('owner')}
+ if(k==='alert')return work('requests',L('已从模拟通知打开','Opened from a sample alert'))
+ if(k==='network'){offline=!offline;return work('tech')}
+ if(offline&&['block','unblock','addblock','remove','alerts'].includes(k))return done(L('请先恢复网络。','Reconnect first.'))
+ if(k==='alerts'){alerts=!alerts;return done(alerts?L('演示通知已开。没有启用实际推送。','Demo alerts on. No real push enabled.'):L('通知已关','Alerts off'))}
+ if(k==='signout'){signed=false;offline=false;alerts=false;return work('tech')}
+ if(k==='signin'){if($('signcode').value!=='123456')return err(L('请用 123456','Use 123456'));signed=true;return work('tech')}
+ if(k==='addblock'){let m=+$('begin').value,len=+$('len').value;if((!day&&m<600)||busy(0,m,len))return err(taken);rests.push({t:0,d:day,m,len,shop:store});return done(L('已预留休息时间','Time blocked'))}
+ if(k==='remove'){rests.splice(focusIdx,1);return done(L('已取消休息','Break removed'))}
+ if(k==='lock'){pin=true;return work('lock')}
+ if(k==='unlock'){if($('pin').value!=='2468')return err(L('请用 2468','Use 2468'));pin=false;return work('desk')}
+ if(k==='lang'){speechLang=i;return work('voiceSettings')}
+ if(k==='hear'){heard=i;return work('readback')}
+ if(k==='apply')return ops('@'+['accept','decline','call'][heard]+':'+focusIdx)
+ if(k==='resetgo'){resetDay();return done(L('已重置示例日程','Sample day reset'))}
+ if(k==='followtech'){role=2;offline=false;day=sample.d;store=sample.shop;return work('tech')}
+ if(k==='handoff'){
+ role=1;store=0;day=s.day;
+ const [h,m]=s.time.split(' ')[1].split(':').map(Number),at=(s.time.includes('下午')?720:0)+h*60+m,len=dur[s.svc]+(s.extra?s.svc<2?15:5:0);
+ if(!s.handoff){
+ if(s.party!==1||s.staff==='小安')return work('tour',L('交接练习使用一位客人和小美。请重新选一位、不指定师傅。','This exercise follows one guest with Mei. Restart with one guest and no preference.'));
+ if(!bookable(0,s.svc,at,len,day)){s.linkedRetry=true;return screen('taken')}
+ sample=s.handoff={name:'Lin',m:at,t:0,d:day,shop:0,len,id:s.svc,extra:s.extra,phone:'416-555-0123',status:'wait'};jobs.unshift(sample);closing={}
+ }
+ return work('requests',L('演示客人 Lin 的申请已经送到。可在这里或平板上审批。','Lin’s practice request is here. Review it here or on the tablet.'))
+ }
+ work(k)
+}
+
+language();window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});home()
 </script></html>
