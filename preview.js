@@ -26,7 +26,7 @@ function startPreview(){
   const lang=()=>en?'en':'zh'
   const theme=()=>doc.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')
   if(prefs.theme==='dark'||prefs.theme==='light')doc.dataset.theme=prefs.theme
-  let role,scene,snapshot
+  let role,scene,snapshot,ownerBeforePrices
   const shared={status:'held',go}
   const roles={customer:['Customer','顾客'],owner:['Owner','店主'],desk:['Front desk','前台'],tech:['Technician','美甲师']}
   const titles={customer:['Book your visit','预约美甲'],owner:['Your salon today','今日店务'],desk:['Front desk calendar','前台日历'],tech:['Your shift','我的班次']}
@@ -34,18 +34,19 @@ function startPreview(){
   const choices={
     customer:{
       normal:['First visit','首次预约'],return:['Returning guest','熟客再约'],pair:['Two pedicures by 4 pm','双人修脚，下午四点前结束'],
-      menu:['Browse services','从项目开始选'],...common,empty:['Fully booked today','今天已约满'],
+      menu:['Services & prices','服务与价格'],...common,empty:['Fully booked today','今天已约满'],
       code:['Verify a number','验证手机号'],taken:['Time just taken','时段刚被订走'],unknown:['Connection lost on submit','提交后断网'],
       already:['Already booked','已有预约'],only:['Call to book','需致电预约'],held:['Waiting for approval','等待确认'],
       confirmed:['Confirmed visit','已确认的预约'],move:['Reschedule','更改预约时间'],cancel:['Late cancellation','临时取消'],
       receipt:['Chloe’s request','Chloe 的申请']
     },
-    owner:{normal:['Today’s requests','今天的申请'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change','调整班次'],...common},
+    owner:{normal:['Today’s requests','今天的申请'],menu:['Services & prices','服务与价格'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change','调整班次'],...common},
     desk:{normal:['Day calendar','日历'],listen:['Voice commands','语音指令'],undo:['Undo approval','撤回确认'],locked:['Locked screen','锁屏'],...common},
     tech:{normal:['My schedule','我的日程'],...common,empty:['No visits today','今天没有预约']}
   }
-  const suggestions={customer:['return','pair','move','taken','receipt'],owner:['walk','shift','close','normal'],desk:[],tech:['offline','empty','normal']}
+  const suggestions={customer:['menu','return','pair','move','taken','receipt'],owner:['menu','walk','shift','close','normal'],desk:[],tech:['offline','empty','normal']}
   const help={
+    menu:['Compare prices per guest. Open Details to see what’s included. The salon can confirm timing by phone for services without a duration.','这里显示每人价格。点击详情查看服务内容。未列时长的项目，请致电门店确认。'],
     customer:['Try the 10:45 am manicure to follow Chloe’s request from booking to approval.','选择上午 10:45 的普通修手，跟着 Chloe 体验预约和店主审批。'],
     owner:['Check who’s free, review a request or see which walk-ins will fit between visits.','看谁有空、处理申请，或找出能接待散客的技师。'],
     tech:['Check your next confirmed visit and see how much time you can take for a break.','查看下一位已确认的客人，试试能休息多久。'],
@@ -81,7 +82,7 @@ function startPreview(){
     $('guide').textContent=t('Walkthrough & feedback','讲解与反馈')
     $('feedback').innerHTML=icon('guide')+$('guide').textContent
     $('more').textContent=t('Walkthrough & feedback','讲解与反馈')+' ↗'
-    for(const id of ['guide','more','feedback'])$(id).href='practice.html?lang='+lang()
+    for(const id of ['guide','more','feedback'])$(id).href='practice.html?v=menu1&lang='+lang()
     $('menu-title').textContent=t('Preview settings','体验版设置')
     $('menu').innerHTML=`<span>${t('Menu','菜单')}</span>`+icon('menu')
     $('menu').setAttribute('aria-label',t('Menu','菜单'))
@@ -108,14 +109,18 @@ function startPreview(){
     host.onclick=host.onchange=host.onsubmit=host.oninput=null
     host.replaceChildren()
     if(role==='customer')snapshot=customerStudy(host,scene,scene==='menu'?'menu':'direct',true,en,shared,resume)
+    else if(role==='owner'&&scene==='menu')snapshot=customerStudy(host,scene,'reference',false,en,shared,resume)
     else if(role==='owner'&&scene==='shift')snapshot=shiftStudy(host,en,resume)
     else snapshot=staffStudy(host,role,scene,en,shared,resume)
   }
   function route(){
     let [r,s]=location.hash.slice(1).split('/')
+    if(role==='owner'&&scene==='normal'&&r==='owner'&&s==='menu')ownerBeforePrices=snapshot?.()
+    const restoreOwner=role==='owner'&&scene==='menu'&&r==='owner'&&(!s||s==='normal')
     role=Object.hasOwn(roles,r)?r:'customer'
     scene=Object.hasOwn(choices[role],s)?s:'normal'
-    draw()
+    draw(restoreOwner?ownerBeforePrices:undefined)
+    if(role!=='owner'||scene!=='menu')ownerBeforePrices=undefined
     window.scrollTo(0,0)
   }
   function go(r,s='normal'){
@@ -130,7 +135,7 @@ function startPreview(){
     e.preventDefault()
     go(link.dataset.role)
   }
-  $('reset').onclick=()=>{shared.status='held';route();$('reset').focus({preventScroll:true})}
+  $('reset').onclick=()=>{shared.status='held';ownerBeforePrices=undefined;route();$('reset').focus({preventScroll:true})}
   $('lang').onclick=()=>{
     const state=snapshot?.()
     const scroll=$('screen').querySelector('.cal-scroll')

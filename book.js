@@ -1,17 +1,27 @@
 function customerStudy(host, scene, layout, named, en, shared, resume) {
   const tr=(zh,english)=>en?english:zh
-  const catalogue=[
-    [tr('普通修手','Regular manicure'),20],
-    [tr('普通修脚','Regular pedicure'),30],
-    [tr('甲油胶修手（Shellac）','Shellac manicure'),60],
-    [tr('水晶甲全套','Acrylic full set'),60,15],
-    [tr('水晶甲补甲','Acrylic refill'),60,15],
-    [tr('生物凝胶甲全套','Bio gel full set'),75,5],
-    [tr('生物凝胶甲补甲','Bio gel refill'),75,5],
-    [tr('普通修手＋普通修脚','Regular manicure + pedicure'),75],
-    [tr('甲油胶修手＋普通修脚','Shellac manicure + regular pedicure'),90],
-    [tr('甲油胶修手＋甲油胶修脚','Shellac manicure + pedicure'),135]
-  ]
+  const catalogue=RN_MENU
+  const reference=layout==='reference'
+  const groups={
+    mani:tr('修手','Manicures'),pedi:tr('修脚','Pedicures'),combos:tr('手足套餐','Combos'),
+    gel:tr('凝胶甲与水晶甲','Gel & acrylic'),spa:tr('水疗护理','Spa'),polish:tr('换色与修补','Polish & repair'),
+    kids:tr('儿童','Kids'),wax:tr('脱毛','Waxing'),addons:tr('附加项目','Add-ons')
+  }
+  let query='', category='all', inquiry=null, expanded=-1, menuScroll=0, showAbout=false
+  const label=item=>en?item.en:item.zh
+  const textFor=item=>item.about?.[en?0:1]||''
+  const addon=item=>catalogue.find(a=>a.id===item.extra)
+  const money=(value,from=false)=>value==null?tr('询价','Ask for price'):from?tr('$'+value+' 起','From $'+value):'$'+value
+  const priceOf=item=>money(item.price,item.from)
+  const durationText=min=>en?(min<60?min+' min':Math.floor(min/60)+' hr'+(min%60?' '+min%60+' min':'')):(min<60?min+' 分钟':Math.floor(min/60)+' 小时'+(min%60?' '+min%60+' 分钟':''))
+  const rate=()=>catalogue[s].price+(extra?addon(catalogue[s]).price:0)
+  const variable=()=>catalogue[s].from||extra
+  const total=()=>money(rate()*people,variable())
+  const breakdown=()=>people>1?tr('每人 '+money(rate(),variable())+' × '+people+' 人',money(rate(),variable())+' each × '+people):''
+  const amount=()=>`<span class="rn-amount">${total()}</span>`
+  const name=()=>label(catalogue[s])+(extra?tr('＋彩绘',' + design'):'')
+  const duration=()=>catalogue[s].min+(extra?addon(catalogue[s]).min:0)
+  const arrow='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>'
   const town=tr('万锦店','Markham')
   const labels=[tr('今天','Today'),tr('明天','Tomorrow')]
   const days=Array.from({length:31},(_,i)=>new Date(Date.UTC(2026,11,7+i,12)).toLocaleDateString(en?'en-US':'zh-CN',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'}))
@@ -25,7 +35,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   const now=641
   let s=pair?1:returning?2:0, day=pair||['move','confirmed','already'].includes(scene)?1:0
   let people=pair?2:1, tech=named&&scene==='taken'?1:0, extra=false
-  let by=pair?960:0, after=false, all=false, more=false, pop='', phase='land', msg='', saved=''
+  let by=pair?960:0, after=false, all=false, pop='', phase='land', msg='', saved=''
   let chosen=day?915:645, blocked=null, prior='land', state='held', draft=scene
   let proven=returning, old=null, changed=false, linked=false
   const escape=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
@@ -39,20 +49,21 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   const note=t=>`<p class="sub">${t}</p>`
   const badge=t=>`<span class="mark">${t}</span>`
   const action=(txt,value,id,act)=>btn(txt,act+id,'',`aria-pressed="${value===id}"`)
-  const name=()=>catalogue[s][0]+(extra?tr('＋彩绘',' + design'):'')
-  const duration=()=>catalogue[s][1]+(extra?catalogue[s][2]:0)
+
   const headcount=()=>tr(`${people} 人`,people===1?'1 person':`${people} people`)
   const party=()=>headcount()+(people>1?tr(' · 同一项目，同时开始',' · Same service, same start'):'')
   const who=()=>tech&&people>1?tr(`其中一位由 ${staff[tech]} 服务`,`One guest with ${staff[tech]}`):staff[tech]
   function slots(d=day,service=s,whom=tech,size=people,art=extra) {
     if(d===0&&draft==='empty')return []
-    const dur=catalogue[service][1]+(art?catalogue[service][2]:0)
+    const item=catalogue[service]
+    if(!item.min||item.price==null||item.group==='addons')return []
+    const dur=item.min+(art?(addon(item)?.min??0):0)
     const start=d===0?645:600
     // These intervals represent fictional contiguous openings and simultaneous capacity.
     const windows=[[start,720,2],[735,840,1],[840,990,4],[990,1050,1],[1050,1140,3]]
     const times=[]
     for(let t=start;t<1140;t+=15) {
-      if(d===0&&((service>=3&&t<690)||(service===2&&t<660)))continue
+      if(d===0&&((item.group==='gel'&&t<690)||(item.id.startsWith('shellac-')&&t<660)))continue
       if(!windows.some(([a,b,n])=>t>=a&&t+dur<=b&&size<=n))continue
       if((whom===1&&t>=720&&t<840)||(whom===2&&t<720))continue
       if(d===old?.day&&t===old.start&&phase==='move')continue
@@ -62,7 +73,8 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     }
     return times
   }
-  const visit=()=>`<div class="recap"><small>${dateTxt(day)} · ${town}</small><b>${span(chosen,duration())}</b><p>${name()}</p><small>${party()}<br>${who()} · ${minutes(duration())}</small></div>`
+  const visit=()=>`<div class="recap"><small>${dateTxt(day)} · ${town}</small><b>${span(chosen,duration())}</b><p>${name()}</p><small>${party()}<br>${who()} · ${durationText(duration())}</small>
+      <div class="rn-total"><span>${tr('服务合计','Service total')}${people>1?'<small>'+breakdown()+'</small>':''}</span>${amount()}</div></div>`
   const list=(arr,act='pick')=>`<div class="times">${arr.map((t,i)=>{
     const end=t+duration()
     const endTxt=t<720&&end>=720?clock(end):hh(end)
@@ -74,27 +86,88 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     if(by)return arr.slice(-6)
     return [...new Set([arr[0],arr[1],arr[2],arr.find(t=>t>=735),arr.find(t=>t>=900),arr.find(t=>t>=1020),arr.at(-1),...arr].filter(Number.isFinite))].slice(0,6).sort((a,b)=>a-b)
   }
-  function menu() {
-    const active=more||layout==='direct'?catalogue:catalogue.slice(0,5)
-    return (more||layout==='direct'||returning?back(tr('查看时段','Times'),'home'):'')+
-      title(tr('想做什么项目？','What would you like?'))+note(tr('最早可约','First openings')+' · '+dateTxt(day))+
-      active.map(([n,min],i)=>{
-        const next=slots(day,i,tech,people,false)[0]
-        const txt=draft==='loading'?tr('查询中…','Checking…'):draft==='offline'?tr('重试','Retry'):next!==undefined?clock(next):tr('看其他日期','See dates')
-        return btn(`<span>${n}<small>${minutes(min)}</small></span><span>${txt} ›</span>`,'svc'+i,'opt')
-      }).join('')+(active.length<catalogue.length?wide(tr('更多项目','More services'),'more'):'')+
-      note(tr('补甲是在原来的甲面上修补。不确定选哪个项目？可以先打电话问我们。','A refill keeps your current set. Unsure what to choose? Call us first.'))+
-      wide(tr('致电万锦店','Call Markham'),'call','light')
+  function menu(){
+    const heading=tr('服务与价格','Services & prices')
+    const backLabel=reference?tr('今日店务','Today'):tr('时段','Times')
+    const search=tr('搜索服务','Search services')
+    return `<div class="rn-menu-header">${back(backLabel,reference?'ownerHome':'home')}<span>${tr('每人价格 · 加元','Per person · CAD')}</span></div>
+      <h2 class="rn-menu-title">${heading}</h2>
+      <div class="rn-tools">
+        <label class="rn-search">
+          <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg>
+          <input name="filter" type="search" autocomplete="off" aria-label="${search}" placeholder="${tr('搜索','Search')}" value="${escape(query)}">
+        </label>
+        <label class="rn-category"><select aria-label="${tr('服务类别','Category')}" name="category">
+          <option value="all">${tr('全部','All categories')}</option>${Object.entries(groups).filter(([g])=>reference||g!=='addons').map(([g,title])=>`<option value="${g}" ${category===g?'selected':''}>${title}</option>`).join('')}
+        </select>${arrow}</label>
+      </div>
+      <div class="rn-results">${results()}</div>`
+  }
+  function results(){
+    const normal=x=>x.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9\u3400-\u9fff]+/g,' ').trim()
+    const words=normal(query).split(/\s+/).map(w=>({kids:'kid',manicures:'manicure',pedicures:'pedicure',polishes:'polish',combos:'combo',repairs:'repair'})[w]||w)
+    let result='',count=0
+    for(const [group,heading] of Object.entries(groups)){
+      if((group==='addons'&&!reference)||(category!=='all'&&category!==group))continue
+      let entries=''
+      for(const [index,item] of catalogue.entries()){
+        if(item.group!==group)continue
+        const key=normal([item.en,item.zh,heading,group==='wax'?item.en.split(' ').map(w=>w+'s').join(' '):'',group==='kids'?'children 12 and under':'',group==='combos'?'combo':'',item.price??''].join(' '))
+        if(!words.every(word=>key.includes(word)))continue
+        count++
+        const isExtra=group==='addons'
+        const available=item.min&&item.price!=null&&!isExtra
+        let info=available?durationText(item.min):isExtra?'+'+durationText(item.min):reference?tr('时长待确认','Confirm duration'):tr('致电预约','Call to book')
+        if(available&&!reference&&draft!=='offline'&&draft!=='loading'){
+          const next=slots(day,index,tech,people,extra&&s===index)[0]
+          info+=' · '+(next==null?tr('其他日期','Other dates'):tr('最早 '+clock(next),'Next '+clock(next)))
+        }
+        const art=addon(item)
+        const description=[textFor(item),art?tr(`彩绘 ${priceOf(art)}，另加 ${durationText(art.min)}。`,`Designs start at $${art.price} and add ${durationText(art.min)}.`):''].filter(Boolean).join(en?' ':'')
+        const details=description?btn(tr('详情','Details')+arrow,'expand'+index,'rn-detail',`aria-label="${escape(label(item)+' · '+tr('详情','Details'))}" aria-expanded="${expanded===index}" aria-controls="info-${index}"`):''
+        const target=(available?'svc':'ask')+index
+        const top=`<span class="rn-name">${label(item)}</span><span class="rn-cost">${priceOf(item)}${reference?'':arrow}</span>`
+        const verb=available?tr('查看时段','See times'):tr('致电预约','Call to book')
+        const link=reference?`<div class="rn-open">${top}</div>`:btn(top,target,'rn-open',`aria-label="${escape([label(item),priceOf(item),info,available?verb:''].filter(Boolean).join(', '))}"`)
+        entries+=`<div class="rn-row" data-service="${item.id}"><div class="rn-hit">${link}<div class="rn-meta"><span>${info}</span>${details}</div></div>
+          ${description?`<p class="rn-description" id="info-${index}" ${expanded===index?'':'hidden'}>${description}</p>`:''}</div>`
+      }
+      if(entries)result+=`<section class="rn-group"><h3>${heading}${group==='kids'?` <span>· ${tr('12 岁及以下','Ages 12 and under')}</span>`:''}</h3>${entries}</section>`
+    }
+    return `<span class="rn-sr" role="status">${tr('共 '+count+' 个项目',count+' services')}</span>`+(result||`<div class="rn-empty"><b>${tr('没有找到相关服务','No matching services')}</b>`+note(tr('换个关键词，或查看全部服务。','Try another word or browse the full menu.'))+wide(tr('显示全部服务','Show all services'),'clearFilter')+'</div>')
+  }
+  function selection(){
+    const item=catalogue[s]
+    const text=textFor(item)
+    const title=tr('上次选择','Last visit')
+    const detail=text?btn(tr('服务内容','What’s included')+arrow,'info','rn-detail',`aria-expanded="${showAbout}" aria-controls="rn-about"`):''
+    const row=`<div class="rn-choice"><div class="rn-hit">
+      ${btn(`<span class="rn-name">${name()}</span>${amount()}`,'choose','rn-open',`aria-label="${escape([tr('更换服务','Change service'),name(),total()].join(', '))}"`)}
+      <div class="rn-meta"><span>${durationText(duration())}</span>${detail}<span class="rn-change" aria-hidden="true">${tr('更换','Change')}</span></div>
+      </div>
+      ${text?`<p class="rn-description" id="rn-about" ${showAbout?'':'hidden'}>${text}</p>`:''}
+      ${people>1?`<small class="rn-breakdown">${breakdown()} · ${tr('同时开始','Same start time')}</small>`:''}
+    </div>`
+    return (returning&&s===2?badge(title):'')+row
+  }
+  function askSalon(){
+    const item=catalogue[inquiry]
+    const detail=textFor(item)
+    const why=item.price==null?tr('请致电确认价格和所需时间。','Call to check the price and how long to allow.'):tr('请致电确认所需时间和可约时段。','Call to check how long to allow and find a time.')
+    return back(tr('服务与价格','Services & prices'),'backMenu')+title(label(item))+
+      `<div class="rn-inquiry">${priceOf(item)}${item.group==='kids'?` · ${tr('12 岁及以下','Ages 12 and under')}`:''}</div>`+
+      (detail?note(detail):'')+note(why)+main(tr('致电万锦店','Call Markham'),'call')
   }
   function options() {
     const person=toggle(headcount(),'people')
     const technician=named?toggle(staff[tech],'tech'):''
-    const design=catalogue[s][2]?`<label class="check"><input type="checkbox" name="art" ${extra?'checked':''}>${tr('加彩绘','Add a design')} · +${minutes(catalogue[s][2])}</label>`:''
-    return btn(`<span>${badge(returning&&s===2?tr('上次选择','Last selection'):tr('预约项目','Your service'))}<span class="b-title">${name()}</span><small>${minutes(duration())}</small></span><span class="edit">${tr('更换','Change')}</span>`,'choose','choice')+
+    const art=addon(catalogue[s])
+    const design=art?`<label class="check"><input type="checkbox" name="art" ${extra?'checked':''}>${tr('加彩绘','Add a design')} · ${priceOf(art)} · +${minutes(art.min)}</label>`:''
+    return selection()+
       design+`<div class="opts">${person}${technician}</div>`+
       (pop==='people'?`<div class="chips sizes">${[1,2,3,4].map(i=>action(i,people,i,'size')).join('')}</div>`+note(tr('每人做相同项目，由不同美甲师同时开始。','Everyone gets the same service at the same time, with separate technicians.')):'')+
       (pop==='tech'?`<div class="chips">${staff.map((t,i)=>action(t,tech,i,'with')).join('')}</div>`:'')+
-      (people>1?note(party()+(tech?` · ${who()}`:'')):'')+(msg?note(tr("已移除彩绘，请重新确认附加项目。","Design removed. Check extras for this service.")):'')
+      (people>1&&tech?note(who()):'')+(msg?note(tr("已移除彩绘，请重新确认附加项目。","Design removed. Check extras for this service.")):'')
   }
 
 
@@ -171,6 +244,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
 
 
   function other() {
+    if(phase==='inquiry')return askSalon()
     if(phase==='taken') {
       const near=slots().filter(t=>t!==chosen).sort((a,b)=>Math.abs(a-chosen)-Math.abs(b-chosen)).slice(0,3).sort((a,b)=>a-b)
       return title(tr(`${clock(chosen)} 已被约走`,`${clock(chosen)} was taken`))+note(`${dateTxt(day)} · ${name()} · ${party()}`)+
@@ -198,7 +272,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
         (day===0&&chosen-now<120?box(warning+(people>1?tr('每人都会记一次。',' This applies to each guest.'):'') ,'hold'):note(tr(`${days[day]} ${cutoff} 后取消会被记为迟取消。`,`The late cancellation period starts ${days[day]} at ${cutoff}.`)))+
         main(tr('保留预约','Keep my visit'),'receipt')+wide(people===1?tr('确认取消','Yes, cancel this visit'):tr(`确认取消全部 ${people} 人`,`Yes, cancel all ${people}`),'finalCancel','danger')
     }
-    if(phase==='call')return title(tr('致电万锦店','Call Markham'))+box(`<b>(905) 555-0100</b><small>${tr('示例号码，不会拨出电话。','Sample number only. No call placed.')}</small>`)+note(`${name()} · ${party()}`)+wide(tr('返回','Back'),'previous')
+    if(phase==='call')return title(tr('致电万锦店','Call Markham'))+box(`<b>(905) 555-0100</b><small>${tr('示例号码，不会拨出电话。','Sample number only. No call placed.')}</small>`)+note(prior==='inquiry'?`${label(catalogue[inquiry])} · ${priceOf(catalogue[inquiry])}`:`${name()} · ${party()} · ${total()}`)+wide(tr('返回','Back'),'previous')
     if(phase==='calendar')return back(tr('查看预约','Your visit'),'receipt')+title(tr('日历预览','Calendar preview'))+
       box(`<b>Rainbow Nail · ${town}</b><br>${days[day]} · ${span(chosen,duration())}<small>${tr('多伦多时间','Toronto time')} · ${party()}</small>`)+
       note(tr('预览不会写入日历，也不包含姓名、电话或预约链接。','Preview only. Nothing is added to your calendar. No guest name, phone or private booking link.'))+wide(tr('完成','Done'),'receipt')
@@ -207,12 +281,13 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     const focused=host.contains(document.activeElement)
     const contents=phase==='menu'?menu():phase==='land'?landing():phase==='details'?form():phase==='code'?code():phase==='receipt'?receipt():other()
     const phone=`<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"><path d="M5 3h3l2 5-2.2 2.2a16 16 0 0 0 6 6l2.2-2.2 5 2v3a2 2 0 0 1-2 2C10 20.4 3.6 14 3 5a2 2 0 0 1 2-2Z"/></svg>`
-    host.innerHTML=`<div class="book" lang="${en?'en':'zh-CN'}" tabindex="-1"><div class="brand"><b>${town}</b>${phase==='call'?'':btn(phone+tr('致电','Call'),'call','call')}</div><div class="inside">${contents}</div></div>`
+    const brand=phase==='menu'||phase==='inquiry'?'':`<div class="brand"><b>${town}</b>${phase==='land'?btn(tr('服务与价格','Services & prices'),'choose','rn-browse'):''}${phase==='call'?'':btn(phone+tr('致电','Call'),'call','call')}</div>`
+    host.innerHTML=`<div class="book" lang="${en?'en':'zh-CN'}" tabindex="-1">${brand}<div class="inside">${contents}</div></div>`
     const app=host.querySelector('.book')
     const previous=preserve?Array.from(app.querySelectorAll('button[data-c],input[name]')).find(el=>(el.dataset.c||el.name)===preserve):null
     if(!previous)host.scrollTop=0
     if(focused) {
-      if(!previous&&host.getBoundingClientRect().top<0)host.scrollIntoView({block:'start'})
+      if(!previous&&(host.getBoundingClientRect().top<0||phase==='menu'||phase==='inquiry'))host.scrollIntoView({block:'start'})
       ;(previous||app).focus({preventScroll:true})
     }
   }
@@ -224,8 +299,19 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     draft='normal'
   }
   host.onsubmit=null
-  host.oninput=null
+  const refreshList=()=>{
+    expanded=-1
+    const target=host.querySelector('.rn-results')
+    target.innerHTML=results()
+    if(target.getBoundingClientRect().top<host.querySelector('.rn-tools').getBoundingClientRect().bottom){
+      host.querySelector('.rn-menu-title').scrollIntoView({block:'start'})
+    }
+  }
+  host.oninput=e=>{
+    if(e.target.name==='filter'){query=e.target.value;refreshList()}
+  }
   host.onchange=e=>{
+    if(e.target.name==='category'){category=e.target.value;refreshList();return}
     if(e.target.name==='art'){extra=e.target.checked;msg=false;all=false;render('art')}
     if(e.target.name==='endBy'){by=Number(e.target.value);after=false;pop='';all=false;render('limits')}
   }
@@ -236,7 +322,29 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     saved='';msg=false
     const n=Number(a.match(/\d+$/)?.[0])
     let preserve=a
-    if(a.startsWith('svc')){if(s!==n){msg=extra;s=n;extra=false}phase='land';pop='';all=false}
+    if(a.startsWith('expand')){
+      const current=host.querySelector('.rn-detail[aria-expanded="true"]')
+      if(current){
+        current.setAttribute('aria-expanded','false')
+        host.querySelector('#'+current.getAttribute('aria-controls')).hidden=true
+      }
+      expanded=expanded===n?-1:n
+      if(expanded===n){
+        const trigger=e.target.closest('button')
+        trigger.setAttribute('aria-expanded','true')
+        const content=host.querySelector('#info-'+n)
+        content.hidden=false
+        const row=trigger.closest('.rn-row')
+        row.scrollIntoView({block:'nearest'})
+      }
+      return
+    }
+    if(a.startsWith('ask')){inquiry=n;phase='inquiry';menuScroll=window.scrollY}
+    else if(a.startsWith('svc')){
+      if(!catalogue[n]?.min||catalogue[n].price==null||catalogue[n].group==='addons')return
+      if(s!==n){msg=extra;s=n;extra=false}
+      phase='land';pop='';all=false;showAbout=false
+    }
     else if(a.startsWith('size')){people=n;pop='';preserve='people'}
     else if(a.startsWith('with')){tech=n;pop='';preserve='tech'}
     else if(a.startsWith('day')){day=n;pop='';all=false;preserve=day>1?'dates':a}
@@ -246,8 +354,11 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
       if(a.startsWith('any'))tech=0
       chosen=n;pop='';phase=phase==='move'?'swap':'details'
     } else switch(a) {
-      case 'choose':phase='menu';more=true;break
-      case 'more':more=true;preserve='svc4';break
+      case 'choose':phase='menu';expanded=-1;category='all';query='';break
+      case 'info':showAbout=!showAbout;break
+      case 'ownerHome':return shared.go('owner','normal')
+      case 'clearFilter':query='';category='all';expanded=-1;break
+      case 'backMenu':phase='menu';break
       case 'home':phase='land';pop='';break
       case 'people':case 'tech':case 'dates':case 'limits':pop=pop===a?'':a;break
       case 'doneFilter':pop='';preserve='limits';break
@@ -274,9 +385,15 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
       case 'calendar':phase='calendar';break
     }
     render(phase===from?preserve:'')
+    if((a==='choose'||a.startsWith('svc')||a.startsWith('ask'))&&host.getBoundingClientRect().top<0)host.scrollIntoView({block:'start'})
+    if(a==='backMenu'){
+      window.scrollTo(0,menuScroll)
+      host.querySelector('[data-c="ask'+inquiry+'"]')?.focus({preventScroll:true})
+    }
+    if(a==='clearFilter')host.querySelector('[name=filter]')?.focus({preventScroll:true})
   }
   if(resume) {
-    ;({s,day,people,tech,extra,by,after,all,more,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked}=resume)
+    ;({s,day,people,tech,extra,by,after,all,query,category,inquiry,expanded,menuScroll,showAbout,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked}=resume)
   } else if(['code','taken','already','only','move','unknown','cancel'].includes(scene)) {
     phase=scene
     proven=scene!=='code'
@@ -287,8 +404,8 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     phase='receipt';linked=!!shared;state=shared?.status||'held';proven=true
   } else if(['confirmed','held'].includes(scene)) {
     phase='receipt';state=scene;proven=true
-  } else if(layout==='menu'&&!returning&&!pair)phase='menu'
+  } else if(reference||(layout==='menu'&&!returning&&!pair))phase='menu'
   render()
-  return ()=>({s,day,people,tech,extra,by,after,all,more,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked})
+  return ()=>({s,day,people,tech,extra,by,after,all,query,category,inquiry,expanded,menuScroll,showAbout,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked})
 
 }
