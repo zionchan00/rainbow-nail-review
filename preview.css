@@ -66,16 +66,16 @@ header{justify-content:space-between;max-width:1500px;padding:.8rem clamp(1rem,3
 #screen .book .times button,#screen .salon .s-dock .s-service{display:block}
 #screen .book .times button{white-space:nowrap}
 #screen .salon .s-dock .s-service{font-size:.9em}
-#screen .salon .s-desk .s-hold,#screen .salon .s-desk .s-hold .s-label{background:var(--amber)}
-#screen .salon .s-desk .s-hold .s-label{color:var(--honey)}
-#screen .salon .s-desk.s-form .s-head{display:none}
-#screen .salon .s-desk.s-form{padding-top:.8em}
-[data-role=desk] .stage:has(.s-form) #scenarios{display:none}
+#screen .salon .s-workspace .s-hold,#screen .salon .s-workspace .s-hold .s-label{background:var(--amber)}
+#screen .salon .s-workspace .s-hold .s-label{color:var(--honey)}
+#screen .salon .s-workspace.s-form .s-head{display:none}
+#screen .salon .s-workspace.s-form{padding-top:.8em}
+:root:has(.s-workspace) .stage:has(.s-form) #scenarios{display:none}
 body #screen .shift-study{border-radius:inherit}
 #screen .book .brand{padding:.6em 1.2em}
 #screen .book .brand b{display:flex;align-items:center;gap:.5em}
 #screen .book .brand b:before{content:"";width:1.1em;height:1.28em;display:block;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9'%3E%3Cpath d='M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.8'/%3E%3C/svg%3E")}
-#screen .salon .s-layout:not(.s-desk){max-width:none;padding:1.3em}
+#screen .salon .s-layout:not(.s-workspace){max-width:none;padding:1.3em}
 #screen .salon .s-label{letter-spacing:.04em}
 #screen .salon .s-label:lang(zh){letter-spacing:0}
 footer{justify-content:space-between;flex-wrap:wrap;margin-block:.7em 1.2em;gap:.25rem}
@@ -93,26 +93,26 @@ footer a{color:var(--ink);text-align:left}
  .book button.light:hover,.book button.opt:hover,.book button.choice:hover{box-shadow:none;color:var(--wine)}
 }
 @media(min-width:48em){
-  [data-role=desk] header{max-width:1480px;padding:.48em 1.25em}
-  [data-role=desk] #title,[data-role=desk] #guide,[data-role=desk] #shortcuts,[data-role=desk] #notice,[data-role=desk] #prompt{display:none}
-  [data-role=desk] .intro{margin:0;position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content}
-  [data-role=desk] #roles{box-shadow:0 0 0 3px #7752d51a;gap:0;padding:3px;max-width:none}
-  [data-role=desk] #roles a{padding:0 1.06em;font-size:.92em;min-height:44px}
-  [data-role=desk] .stage,[data-role=desk] footer{width:min(1440px,calc(100% - 24px))}
-  [data-role=desk] .stage{display:block;position:relative;margin-top:.5em}
-  [data-role=desk] #scenarios{position:absolute;top:1.22em;left:50%;transform:translateX(-50%);width:min(19em,35%);z-index:1;border:0;box-shadow:none;padding:0;border-radius:0}
-  [data-role=desk] #screen{border-radius:1.2rem}
-  [data-role=desk] #screen .salon .s-desk .s-head{min-height:57px}
-  [data-role=desk] #screen .salon .s-desk .s-utilities .s-clock{font-size:1.36em}
-  [data-role=desk] #screen .cal-scroll{height:clamp(420px,calc(100dvh - 246px),820px)}
+  :root:has(.s-workspace) header{max-width:1480px;padding:.48em 1.25em}
+  :root:has(.s-workspace) #title,:root:has(.s-workspace) #guide,:root:has(.s-workspace) #shortcuts,:root:has(.s-workspace) #notice,:root:has(.s-workspace) #prompt{display:none}
+  :root:has(.s-workspace) .intro{margin:0;position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content}
+  :root:has(.s-workspace) #roles{box-shadow:0 0 0 3px #7752d51a;gap:0;padding:3px;max-width:none}
+  :root:has(.s-workspace) #roles a{padding:0 1.06em;font-size:.92em;min-height:44px}
+  :root:has(.s-workspace) .stage,:root:has(.s-workspace) footer{width:min(1440px,calc(100% - 24px))}
+  :root:has(.s-workspace) .stage{display:block;position:relative;margin-top:.5em}
+  :root:has(.s-workspace) #scenarios{position:absolute;top:1.22em;left:50%;transform:translateX(-50%);width:min(19em,35%);z-index:1;border:0;box-shadow:none;padding:0;border-radius:0}
+  :root:has(.s-workspace) #screen{border-radius:1.2rem}
+  :root:has(.s-workspace) #screen .salon .s-workspace .s-head{min-height:57px}
+  :root:has(.s-workspace) #screen .salon .s-workspace .s-utilities .s-clock{font-size:1.36em}
+  :root:has(.s-workspace) #screen .cal-scroll{height:clamp(420px,calc(100dvh - 246px),820px)}
 }
 @media(min-width:48em) and (max-width:67em){
-  [data-role=desk] #roles svg,[data-role=desk] #lang svg,[data-role=desk] #menu span{display:none}
-  [data-role=desk] #menu{width:46px}
-  [data-role=desk] #roles a{padding:0 .8em}
-  [data-role=desk] .logo{font-size:1.2em}
-  [data-role=desk] .tools{gap:0}
-  [data-role=desk] .s-desk .s-head .s-title{font-size:1.25em}
+  :root:has(.s-workspace) #roles svg,:root:has(.s-workspace) #lang svg,:root:has(.s-workspace) #menu span{display:none}
+  :root:has(.s-workspace) #menu{width:46px}
+  :root:has(.s-workspace) #roles a{padding:0 .8em}
+  :root:has(.s-workspace) .logo{font-size:1.2em}
+  :root:has(.s-workspace) .tools{gap:0}
+  :root:has(.s-workspace) .s-workspace .s-head .s-title{font-size:1.25em}
 }
 @media(max-width:47.999em){
   body:before{height:340px}
@@ -136,7 +136,7 @@ footer a{color:var(--ink);text-align:left}
   #case{font-size:1em}
   #prompt,#shortcuts,#notice{display:none}
   #screen .book .brand{padding:.4em 1em}
-  #screen .salon .s-layout:not(.s-desk){padding:1em}
+  #screen .salon .s-layout:not(.s-workspace){padding:1em}
   footer{padding:.85rem 1rem;border-top:1px solid var(--line);font-size:.86em}
 }
 @media(max-width:23em){
@@ -144,16 +144,17 @@ footer a{color:var(--ink);text-align:left}
   #lang{font-size:.9rem;padding-inline:.5em}
   header{padding-inline:.65rem;flex-wrap:wrap}
   #roles a{padding-inline:.35em;overflow-wrap:normal}
-  #screen .salon .s-layout:not(.s-desk){padding:.8em .69em}
+  #screen .salon .s-layout:not(.s-workspace){padding:.8em .69em}
 }
 @media(min-width:48em) and (max-width:54em){
- [data-role=desk] #scenarios{width:31%}
- [data-role=desk] .s-utilities .s-clock{display:none}
+ [data-role=desk]:root:has(.s-workspace) #scenarios{width:31%}
+ [data-role=owner]:root:has(.s-workspace) #scenarios{width:39%}
+ :root:has(.s-workspace) .s-utilities .s-clock{display:none}
 }
 @media(max-width:86em){
- [data-large=true][data-role=desk] #scenarios{position:static;transform:none;margin:0 auto .7em;width:min(94%,22em);background:none}
- [data-large=true][data-role=desk] .intro{position:static;transform:none;margin:.25em auto 1em;width:100%}
- [data-large=true][data-role=desk] .s-utilities .s-clock{display:block}
+ [data-large=true]:root:has(.s-workspace) #scenarios{position:static;transform:none;margin:0 auto .7em;width:min(94%,22em);background:none}
+ [data-large=true]:root:has(.s-workspace) .intro{position:static;transform:none;margin:.25em auto 1em;width:100%}
+ [data-large=true]:root:has(.s-workspace) .s-utilities .s-clock{display:block}
 }
 @media(max-width:29em){
  [data-large=true] #roles{border-radius:26px;display:grid;grid-template-columns:1fr 1fr}
@@ -257,6 +258,7 @@ footer a{color:var(--ink);text-align:left}
 
 .salon {
   container-type:inline-size;
+  container-name:salon;
   background:var(--paper);
   color:var(--ink);
   font:var(--staff-size,1rem)/1.36 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
@@ -317,7 +319,7 @@ footer a{color:var(--ink);text-align:left}
 .salon .s-flag {border-radius:6px;text-align:center;padding:.28em .14em;font-weight:620}
 .salon .s-pair {padding:.625em 0;min-height:2.8em}
 .salon .s-pair span {text-align:right}
-.salon .s-form,.salon .s-layout:not(.s-desk) {max-width:32em;margin:auto}
+.salon .s-form,.salon .s-layout:not(.s-workspace) {max-width:32em;margin:auto}
 .salon .s-form .s-sub {margin-top:.66em}
 .salon .s-form .s-panel {margin-top:.94em}
 .salon .s-ok>button,.salon .s-actions+button.s-main,.salon .s-quiet button,
@@ -343,7 +345,7 @@ footer a{color:var(--ink);text-align:left}
 .salon .s-voice.s-pause {background:var(--pink);color:var(--wine)}
 .salon .s-voice strong {display:block;font-size:clamp(1.56em,3.2cqi,2.125em);letter-spacing:-.04em;margin-bottom:2px}
 .salon .s-voice .s-flat {margin:.2em 0 -.45em}
-.salon .s-desk .s-split {display:grid;gap:.75em}
+.salon .s-workspace .s-split {display:grid;gap:.75em}
 .salon:lang(zh) {line-height:1.48;letter-spacing:normal}
 .salon:lang(zh) .s-title,.salon:lang(zh) .s-sub,.salon:lang(zh) button,
 .salon:lang(zh) .s-voice strong,.salon:lang(zh) .s-label {letter-spacing:normal}
@@ -371,13 +373,13 @@ footer a{color:var(--ink);text-align:left}
   .salon .s-big {font-size:1.31em}
 }
 @container (min-width:48em) {
-  .salon .s-desk {padding:1em}
-  .salon .s-desk .s-split {grid-template-columns:minmax(0,1fr) minmax(20em,34%);gap:1em}
-  .salon .s-desk .s-head {margin-bottom:.8em}
-  .salon .s-desk .s-clock {font-size:1.875em}
-  .salon .s-desk .s-panel,.salon .s-desk .s-voice {padding:.8em;margin-bottom:.75em}
-  .salon .s-desk .s-actions button {min-height:56px}
-  .salon .s-desk .s-voice button.s-main {font-size:1.375em;min-height:62px}
+  .salon .s-workspace {padding:1em}
+  .salon .s-workspace .s-split {grid-template-columns:minmax(0,1fr) minmax(20em,34%);gap:1em}
+  .salon .s-workspace .s-head {margin-bottom:.8em}
+  .salon .s-workspace .s-clock {font-size:1.875em}
+  .salon .s-workspace .s-panel,.salon .s-workspace .s-voice {padding:.8em;margin-bottom:.75em}
+  .salon .s-workspace .s-actions button {min-height:56px}
+  .salon .s-workspace .s-voice button.s-main {font-size:1.375em;min-height:62px}
 }
 
 .salon .cal{min-width:0;container-type:inline-size;--hr:9.5rem;--gutter:4em;--lane:5.6em}
@@ -417,8 +419,8 @@ footer a{color:var(--ink);text-align:left}
 .salon .cal button.cal-event.shade-4,.salon .cal button.cal-event.shade-hold{background-image:repeating-linear-gradient(-45deg,transparent 0 6px,color-mix(in srgb,var(--stripe),transparent 90%) 6px 9px)}
 .salon .cal button.cal-event.shade-hold{outline:1px dashed var(--stripe);outline-offset:-1px}
 .salon .cal button.cal-event:focus-visible{z-index:3;outline:3px solid var(--ink);outline-offset:-3px}
-@container (min-width:48em){.salon .s-desk .s-split{grid-template-columns:minmax(0,1fr) clamp(20em,32%,23.5em)}}
-.salon .s-desk.cal-wide .s-split{grid-template-columns:minmax(0,1fr)}
+@container (min-width:48em){.salon .s-workspace .s-split{grid-template-columns:minmax(0,1fr) clamp(20em,32%,23.5em)}}
+.salon .s-workspace.cal-wide .s-split{grid-template-columns:minmax(0,1fr)}
 .salon .cal .cal-line{background:rgba(225,43,80,.71);height:1px}
 .salon .cal .cal-line:before{background:#df294c}
 .salon .cal-wide .s-dock{display:none}
@@ -428,6 +430,44 @@ footer a{color:var(--ink);text-align:left}
 .salon .cal-dialog .cal-status{color:var(--wine);font-weight:650}
 .salon .cal-dialog p{margin:.4em 0}
 .salon .cal-dialog button{width:100%;margin-top:.7em}
+/* The owner can scan the team as a calendar or as a Now / Next list. */
+.salon .s-view-bar{display:flex;align-items:center;gap:.3em;margin-right:auto}
+.salon .s-view-switch{display:flex;gap:2px;padding:3px;background:var(--bar);border-radius:99px}
+.salon .s-view-switch button{display:inline-flex;align-items:center;justify-content:center;gap:.42em;font-size:.91em;min-height:44px;padding:.4em .88em;background:none;color:var(--grey);border:0}
+.salon .s-view-switch button[aria-pressed=true]{color:var(--on);background:var(--deep);box-shadow:none}
+.salon .s-view-bar .s-request-link{display:none;color:var(--honey);background:var(--amber);border:0;min-height:44px;gap:.3em;font-size:.88em;padding:.5em .85em}
+.salon .s-owner-tasks{margin-top:1.25em}
+.salon .s-owner-tasks a{display:flex;justify-content:space-between;min-height:50px;border-top:1px solid var(--line);font-size:.95em}
+.salon .s-owner-tasks a span{color:var(--grey);font-size:1.25em}
+.s-today{margin-bottom:.6em}
+.salon .s-owner-tasks a:hover,.s-today:hover{color:var(--wine)}
+.salon .s-dock .s-hold{scroll-margin:1em}
+.salon .s-owner .s-flag{background:var(--amber);color:var(--honey)}
+.salon .s-owner .s-row{font-size:1em;min-height:3em;grid-template-columns:22% 38% 1fr}
+.salon .s-owner .s-row.s-label{font-size:.8em;min-height:2.7em}
+.salon .s-owner .s-row b{font-size:1em}
+.salon .s-owner.cal-wide .s-request-link{display:inline-flex;align-items:center}
+@container salon (max-width:47.999em){
+  .salon .s-view-bar .s-request-link{display:inline-flex;align-items:center}
+  .salon .s-owner .cal-scroll{height:clamp(320px,calc(100dvh - 24rem),540px)}
+  .salon .s-owner.cal-wide .cal-scroll{height:75dvh}
+  .salon .s-owner .s-clock{font-size:1.2em}
+}
+@container (max-width:36em){
+  .salon .s-view-bar{flex:1 0 100%;justify-content:space-between}
+  .salon .s-owner .cal-staff{margin-right:auto}
+  .salon .s-owner .s-row{font-size:.9em;grid-template-columns:21% 34% 1fr}
+}
+@container (max-width:23em){
+  .salon .s-view-switch svg{display:none}
+  .salon .s-view-switch button,.salon .s-view-bar .s-request-link{font-size:.84em;padding-inline:.65em}
+  .salon .s-owner .s-row{font-size:.82em}
+  .salon .s-owner .s-utilities .s-clock{display:none}
+}
+@container (max-width:19.5em){
+  .salon .s-view-bar{flex-wrap:wrap}
+  .salon .s-owner .s-row,.salon .s-owner .s-row.s-label{grid-template-columns:4.4em 1fr}
+}
 @container (max-width:29em){
   .salon .cal-bar h2{font-size:1.06em}
   .salon .cal-bar button,.salon .cal-bar select{padding:.36em .62em}

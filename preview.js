@@ -27,7 +27,7 @@ function startPreview(){
   const theme=()=>doc.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')
   if(prefs.theme==='dark'||prefs.theme==='light')doc.dataset.theme=prefs.theme
   let role,scene,snapshot,ownerBeforePrices
-  const shared={status:'held',go}
+  const shared={status:'held',walkIn:null,ownerView:'calendar',go}
   const roles={customer:['Customer','顾客'],owner:['Owner','店主'],desk:['Front desk','前台'],tech:['Technician','美甲师']}
   const titles={customer:['Book your visit','预约美甲'],owner:['Your salon today','今日店务'],desk:['Front desk calendar','前台日历'],tech:['Your shift','我的班次']}
   const common={loading:['Loading','加载中'],empty:['No requests','没有待处理的申请'],offline:['Offline','网络中断']}
@@ -40,7 +40,7 @@ function startPreview(){
       confirmed:['Confirmed visit','已确认的预约'],move:['Reschedule','更改预约时间'],cancel:['Late cancellation','临时取消'],
       receipt:['Chloe’s request','Chloe 的申请']
     },
-    owner:{normal:['Today’s requests','今天的申请'],menu:['Services & prices','服务与价格'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change','调整班次'],...common},
+    owner:{normal:['Today’s schedule','今日日程'],menu:['Services & prices','服务与价格'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change','调整班次'],...common},
     desk:{normal:['Day calendar','日历'],listen:['Voice commands','语音指令'],undo:['Undo approval','撤回确认'],locked:['Locked screen','锁屏'],...common},
     tech:{normal:['My schedule','我的日程'],...common,empty:['No visits today','今天没有预约']}
   }
@@ -135,32 +135,32 @@ function startPreview(){
     e.preventDefault()
     go(link.dataset.role)
   }
-  $('reset').onclick=()=>{shared.status='held';ownerBeforePrices=undefined;route();$('reset').focus({preventScroll:true})}
+  $('reset').onclick=()=>{
+    Object.assign(shared,{status:'held',walkIn:null,ownerView:'calendar'})
+    ownerBeforePrices=undefined
+    route()
+    $('reset').focus({preventScroll:true})
+  }
   $('lang').onclick=()=>{
     const state=snapshot?.()
-    const scroll=$('screen').querySelector('.cal-scroll')
-    const position=scroll&&[scroll.scrollLeft,scroll.scrollTop]
-    const wide=!!$('screen').querySelector('.cal-wide')
     en=!en
     const url=new URL(location.href)
     url.searchParams.set('lang',lang())
     history.replaceState(null,'',url)
     persist()
     draw(state)
-    if(wide)$('screen').querySelector('.cal-expand')?.click()
-    if(position)$('screen').querySelector('.cal-scroll')?.scrollTo(...position)
     if($('screen').querySelector('[data-s=unlock]'))$('case').value='locked'
     $('lang').focus({preventScroll:true})
   }
   $('screen').addEventListener('click',e=>{
     const a=e.target.closest('button')?.dataset.s
-    if(!a||role!=='desk')return
+    if(!a||!['desk','owner'].includes(role))return
     if(a==='lock')$('case').value='locked'
     if(a==='unlock'){
       if(scene==='locked'){history.replaceState(null,'','#desk');route()}
       else $('case').value=scene
     }
-    if(a==='home'&&['offline','loading'].includes(scene))go('desk')
+    if(a==='home'&&['offline','loading','walk'].includes(scene))go(role)
     if(a==='lock'||a==='unlock'||a==='home'||a.startsWith('service')||a.startsWith('book'))window.scrollTo(0,0)
   },true)
   const dialog=$('settings')

@@ -35,7 +35,7 @@ function staffSchedule(services,decision,walkIn,en) {
   }))
 }
 
-function tabletCalendar(en,decision,walkIn,view) {
+function dayCalendar(en,decision,walkIn,view,viewSwitch='') {
   const t=(a,b)=>en?a:b
   const clock=n=>(en?(Math.floor(n/60)%12||12):Math.floor(n/60))+':'+String(n%60).padStart(2,'0')
   const full=n=>clock(n)+(en?(n>=720?' pm':' am'):'')
@@ -59,9 +59,9 @@ function tabletCalendar(en,decision,walkIn,view) {
   const head=names.map((n,i)=>`<div role="columnheader"><i class="shade-${[2,0,1,3,5][i%5]}" aria-hidden="true">${n[0]}</i>${n}</div>`).join('')
   const cols=names.map((n,i)=>`<div role="cell" aria-label="${n}" class="cal-lane">${lanes[i].visits.map(o=>item(n,o)).join('')}</div>`).join('')
   const expand=t('Expand calendar','展开日历')
-  return `<section class="cal" lang="${t('en','zh-Hans')}" aria-label="${t('Front desk calendar','前台日历')}">
+  return `<section class="cal" lang="${t('en','zh-Hans')}" aria-label="${viewSwitch?t('Owner calendar','店主日历'):t('Front desk calendar','前台日历')}">
     <div class="cal-bar">
-      <h2>${t('Day calendar','日历')}</h2>
+      ${viewSwitch||`<h2>${t('Day calendar','日历')}</h2>`}
       <select class="cal-staff" aria-label="${t('Jump to technician','跳到美甲师')}"><option value="">${t('Team (10)','技师（10）')}</option>${names.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select>
       <button class="cal-now" type="button">${t('Now','现在')}</button>
       <button class="cal-expand" type="button" aria-label="${expand}" aria-pressed="false" title="${expand}">
@@ -82,13 +82,19 @@ function tabletCalendar(en,decision,walkIn,view) {
 }
 
 function attachCalendar(root) {
+  const dock=root.querySelector('.s-dock')
   const cal=root.querySelector('.cal')
+  function reviewRequest(){
+    if(cal)expand(false)
+    dock.querySelector('.s-hold')?.scrollIntoView({block:'nearest'})
+    dock.querySelector('button')?.focus({preventScroll:true})
+  }
+  root.querySelector('.s-request-link')?.addEventListener('click',reviewRequest)
   if(!cal)return
   const tr=(a,b)=>cal.lang==='en'?a:b
   const scroller=cal.querySelector('.cal-scroll')
   const lanes=cal.querySelectorAll('.cal-lane')
-  const layout=cal.closest('.s-desk')
-  const dock=layout.querySelector('.s-dock')
+  const layout=cal.closest('.s-workspace')
   const exp=cal.querySelector('.cal-expand')
   const dialog=cal.querySelector('dialog')
   const restore=root._calPosition||{x:0,y:0,wide:false}
@@ -104,6 +110,12 @@ function attachCalendar(root) {
   scroller.scrollTo(restore.x,restore.y)
   root._calPosition=restore
   scroller.onscroll=()=>{restore.x=scroller.scrollLeft; restore.y=scroller.scrollTop}
+  function highlight(index){
+    cal.querySelector('.highlight')?.classList.remove('highlight')
+    cal.querySelectorAll('.cal-head > div')[index+1]?.classList.add('highlight')
+    restore.highlight=index
+  }
+  if(restore.highlight!=null)highlight(restore.highlight)
   exp.onclick=()=>expand(!restore.wide)
   cal.querySelector('.cal-now').onclick=()=>{
     const line=cal.querySelector('.cal-line')
@@ -113,9 +125,7 @@ function attachCalendar(root) {
     if(!e.target.value)return
     const column=lanes[Number(e.target.value)]
     scroller.scrollLeft=column.offsetLeft-lanes[0].offsetLeft
-    const header=cal.querySelectorAll('.cal-head > div')[Number(e.target.value)+1]
-    cal.querySelector('.highlight')?.classList.remove('highlight')
-    header.classList.add('highlight')
+    highlight(Number(e.target.value))
     e.target.value=''
   }
   scroller.onclick=e=>{
@@ -133,17 +143,19 @@ function attachCalendar(root) {
     dialog.querySelector('.cal-dismiss').onclick=()=>dialog.close()
     if(actionable)dialog.querySelector('.cal-review').onclick=()=>{
       dialog.close()
-      expand(false)
-      dock.scrollIntoView({block:'nearest'})
-      dock.querySelector('button')?.focus({preventScroll:true})
+      reviewRequest()
     }
     dialog.showModal()
   }
   dialog.onclick=e=>{if(e.target===dialog && (e.clientX<dialog.getBoundingClientRect().left||e.clientX>dialog.getBoundingClientRect().right||e.clientY<dialog.getBoundingClientRect().top||e.clientY>dialog.getBoundingClientRect().bottom))dialog.close()}
 }
 
+function ownerTodayLink(en){
+  return `<a class="s-today" href="#owner">‹ ${en?'Back to today':'返回今天'}</a>`
+}
+
 function staffStudy(host, role, scene, en=false, shared, resume) {
-  const desk = role === 'desk', tech = role === 'tech';
+  const desk = role === 'desk', tech = role === 'tech', owner = role === 'owner';
   const t = (english, chinese) => en ? english : chinese;
   const root = document.createElement('div');
   root.className = 'salon';
@@ -152,7 +164,8 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
   const linked = scene === 'normal' && shared;
   let decision = scene === 'empty' ? 'empty' : linked?.status || 'held';
   let view = scene, unlockedView = 'normal', prompt = '', voice = ['listen', 'undo'].includes(scene) ? scene : '';
-  let chosen = scene === 'walk' ? 0 : -1, walkIn = null;
+  let chosen = scene === 'walk' ? 0 : -1, walkIn = linked?.walkIn || null;
+  let scheduleView = linked?.ownerView || 'calendar';
   let block = 0, breakChoice = 0, saved = false, reviewing = false;
   const missed = new Set();
   const now = 641;
@@ -205,6 +218,18 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
       return `<div class="s-row" role="row"><b role="rowheader">${p.name}</b><span role="cell" class="${view!=='offline'&&!p.until&&gap>=manicure.min ? 's-free':''}">${state}</span><span role="cell" class="${p.pending ? 's-flag' : ''}">${next}</span></div>`;
     }).join('');
     return `<div class="s-board" role="table" aria-label="${t('Team schedule','技师日程')}"><div class="s-row s-label" role="row"><span role="columnheader">${t('Team','技师')}</span><span role="columnheader">${t('Now','现在')}</span><span role="columnheader">${t('Next','下一位')}</span></div>${rows}</div>`;
+  }
+
+  function viewSwitch(){
+    const icon=path=>`<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+    const grid=icon('M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M9 10v11m6-11v11');
+    const list=icon('M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13');
+    const jump=decision==='held'&&view!=='offline'
+      ? `<button type="button" class="s-request-link">${t('1 request','1 笔待确认')} <span aria-hidden="true">↓</span></button>` : '';
+    return `<div class="s-view-bar"><div class="s-view-switch" role="group" aria-label="${t('Schedule view','日程视图')}">
+      ${btn(grid+t('Calendar','日历'),'calendar','',scheduleView==='calendar')}
+      ${btn(list+t('List','列表'),'list','',scheduleView==='list')}
+    </div>${jump}</div>`;
   }
 
   function decisionReceipt(){
@@ -327,13 +352,22 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     if(tech) return warning+personal();
     const panel = offline ? warning : request();
     const status = walkIn ? flash(t('Walk-in saved · ','已登记散客 · ')+walkIn.tech,menu[walkIn.service].name+' · '+menu[walkIn.service].price+' · '+span(now,now+menu[walkIn.service].min)) : offline ? '' : servicePicker();
-    const dock = `<div class="s-dock">${panel}${status}</div>`;
-    return `<div class="s-split">${desk ? tabletCalendar(en,decision,walkIn,view)+dock : dock+board()}</div>`;
+    const tasks = owner && !offline ? `<nav class="s-owner-tasks" aria-label="${t('Salon tasks','店务')}">
+      <a href="#owner/shift">${t('Shift change','调整班次')} <span aria-hidden="true">›</span></a>
+      <a href="#owner/close">${t('Close the day','收工核对')} <span aria-hidden="true">›</span></a>
+    </nav>` : '';
+    const dock = `<div class="s-dock">${panel}${status}${tasks}</div>`;
+    const schedule = owner && scheduleView==='list'
+      ? `<div class="s-list">${viewSwitch()}${board()}</div>`
+      : dayCalendar(en,decision,walkIn,view,owner?viewSwitch():'');
+    return `<div class="s-split">${schedule}${dock}</div>`;
   }
 
   function render(focus=''){
-    root.innerHTML = `<div class="s-layout ${desk ? 's-desk' : ''} ${view==='walk'||view==='close' ? 's-form' : ''}" tabindex="-1">${top()}${body()}</div>`;
-    if(desk && root.querySelector('.s-split')) attachCalendar(root);
+    const workspace = desk || (owner && !['walk','close','loading'].includes(view));
+    const home = owner && view==='close' ? ownerTodayLink(en) : '';
+    root.innerHTML = `<div class="s-layout ${workspace?'s-workspace':''} ${desk?'s-desk':owner?'s-owner':''} ${view==='walk'||view==='close' ? 's-form' : ''}" tabindex="-1">${home}${top()}${body()}</div>`;
+    attachCalendar(root);
     if(focus){
       const target = root.querySelector(`[data-s="${focus}"]`) || root.firstElementChild;
       if(tech && view==='normal' && focus!=='screen') host.scrollTop = host.scrollHeight;
@@ -353,6 +387,7 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
       const person = team().find(p=>p.name===action.slice(4));
       if(!person || !fits(person)) return;
       walkIn = {tech:person.name,service:chosen};
+      if(linked) linked.walkIn=walkIn;
       view='normal';
     }else if(action.startsWith('miss')){
       const i=Number(action.slice(-1));
@@ -362,6 +397,12 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
       breakChoice=Number(action.slice(5));
       focus=action;
     }else switch(action){
+      case 'calendar': case 'list':
+        if(!owner || action===scheduleView) return;
+        scheduleView=action;
+        if(linked) linked.ownerView=action;
+        focus=action;
+        break;
       case 'home': view='normal'; break;
       case 'unlock': view=unlockedView; break;
       case 'approve': case 'release':
@@ -391,9 +432,11 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     if(action==='home'||action==='unlock'||action.startsWith('book')) chosen=-1;
     render(focus);
   };
-  // Only the current demo uses this in-memory snapshot when switching languages.
+  // Preserve the current view across a price lookup or language change.
   if(resume?.role===role && resume.scene===scene){
     ({view,unlockedView,prompt,voice,chosen,block,breakChoice,saved,reviewing}=resume);
+    scheduleView=resume.scheduleView || 'calendar';
+    if(resume.calendar) root._calPosition={...resume.calendar};
     if(!linked) decision=resume.decision;
     endRows.forEach((_,i)=>{ if(resume.missed.includes(i)) missed.add(i); });
     if(resume.walkIn){
@@ -405,7 +448,8 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
   }
   render();
   return ()=>({role,scene,view,unlockedView,prompt,voice,decision,chosen,block,
-    breakChoice,saved,reviewing,missed:[...missed],
+    breakChoice,saved,reviewing,missed:[...missed],scheduleView,
+    calendar:root._calPosition && {...root._calPosition},
     walkIn:walkIn ? {tech:walkIn.tech,service:walkIn.service} : null});
 }
 
@@ -421,7 +465,7 @@ function shiftStudy(host, en=false, resume){
     const options=choices.map(([v,text])=>`<option value="${v}"${v===selected?' selected':''}>${text}</option>`);
     return `<label>${label}<select name="${name}">${options.join('')}</select></label>`;
   };
-  root.innerHTML=`
+  root.innerHTML=`${ownerTodayLink(en)}
     <h2>${t('Cindy needs to leave at 2 pm','Cindy 今天 14:00 要早退')}</h2>
     <p>${t('Two friends booked pedicures with Emma and Cindy at 3 pm. They want to finish together by 4. Cindy also has a one-hour acrylic refill at 3:30.','两位朋友约好 15:00 一起修脚，由 Emma 和 Cindy 接待。她们最晚 16:00 要一起离开。Cindy 在 15:30 还有一位客人要补水晶甲，需要一小时。')}</p>
     <dl>
