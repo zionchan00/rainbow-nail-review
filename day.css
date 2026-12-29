@@ -1,0 +1,159 @@
+/* Shared day book. Keep the dock out of the grid's horizontal scroll area. */
+.salon .day-book {--day-gap:.7rem}
+.salon .day-book .s-head {margin-bottom:var(--day-gap);padding-bottom:var(--day-gap)}
+.salon .day-book .s-head .s-note {margin-top:.1em}
+.salon .day-book button:disabled {opacity:.45;cursor:default}
+.salon .day-book .s-utilities .day-bell {display:grid;place-items:center;padding:0;position:relative}
+.salon .day-bell i {border:2px solid var(--paper);position:absolute;top:6px;right:7px;background:var(--wine);border-radius:50%;width:12px;height:12px}
+.salon .day-toolbar,.salon .day-dates,.salon .day-actions,.salon .day-jumps {display:flex;gap:.4em;align-items:center}
+.salon .day-toolbar {flex-wrap:wrap;justify-content:space-between;margin-bottom:var(--day-gap)}
+.salon .day-dates {border:1px solid var(--line);padding:0 .15em;border-radius:30px;gap:0}
+.salon .day-dates button {display:grid;place-items:center;border:0;background:none;padding:.3em;min-height:46px}
+.salon .day-dates select {background:var(--paper);border:0;padding:.3em .15em;font:640 1.02em/1.25 var(--serif);letter-spacing:-.025em;max-width:14em;cursor:pointer}
+.salon .day-actions button {font-size:.94em;padding-inline:.95em;display:flex;align-items:center;justify-content:center;gap:.4em;white-space:nowrap;width:auto}
+.salon .day-actions button:not(.s-main) {border-color:var(--edge)}
+.salon .day-actions button svg {width:1.1em;height:1.1em}
+.salon .day-book .cal-bar {min-height:50px;margin-bottom:var(--day-gap);gap:.42em}
+.salon .day-book .cal-staff {flex:0 1 auto;min-width:5em;text-overflow:ellipsis}
+.salon .day-book .cal-lane {cursor:pointer}
+.salon .day-book .cal-lane:focus-visible {outline-offset:-3px}
+.salon .day-book .cal-off {pointer-events:auto;cursor:default}
+.salon .day-book .cal-lane.closed,.salon .day-book.read-only .cal-lane {cursor:default}
+.salon .day-book .cal button.cal-event {min-height:0;justify-content:flex-start}
+.salon .day-book .cal button.cal-event.short {padding-block:.08em;justify-content:center}
+.salon .day-book .cal button.cal-event.finished {background:var(--bar);color:var(--grey);border-color:var(--edge)}
+.salon .day-book .cal button.cal-event.waiting {box-shadow:inset 0 0 0 2px var(--wine)}
+.salon .day-book .cal button.cal-event.risk {outline:2px solid var(--red);outline-offset:-2px}
+.salon .day-book .cal button.cal-event:focus-visible {outline:3px solid var(--ink);outline-offset:-3px}
+.salon .day-book .cal button.cal-event:focus-visible,.salon .day-book .cal button.cal-event:hover {z-index:3}
+.salon .day-empty {text-align:center;display:grid;place-content:center;min-height:16em;gap:.45em;color:var(--grey);background:var(--bg);padding:1em;border-radius:1em}
+.salon .day-empty b {font-size:1.18em;color:var(--ink)}
+.salon .day-book .s-dock {align-self:start;display:flex;flex-direction:column;gap:.8em;scroll-margin:1rem}
+.salon .day-book.cal-wide .s-dock {display:none}
+.salon .day-book .s-owner-tasks,.salon .day-book .s-panel,.salon .day-book .s-voice {margin:0}
+.salon .day-book .s-dock>* {flex-shrink:0}
+.salon .day-book .s-actions button {min-height:48px}
+.salon .day-caption {color:var(--grey);font-size:.86em;line-height:1.45}
+.salon .day-dock-title {display:flex;justify-content:space-between;align-items:center;gap:.6em}
+.salon .day-dock-title h3 {font-size:1.16em;letter-spacing:-.025em}
+.salon .day-dock-title .s-flat {font-size:.94em;color:var(--wine)}
+.salon .day-guest,.salon .day-agenda button,.salon .day-log button {display:flex;align-items:center;text-align:left;justify-content:space-between;gap:.55em;width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:.7em .18em;font-weight:520}
+.salon .day-guest b,.salon .day-agenda b {font-weight:660}
+.salon .day-guest small,.salon .day-agenda small {margin-top:.24em}
+.salon .day-guest svg,.salon .day-agenda svg {color:var(--grey)}
+.salon .day-chip {display:inline-block;color:var(--wine);background:var(--pink);border-radius:2em;font-size:.78em;font-weight:610;padding:.31em .68em;line-height:1.25}
+.salon .day-risk {color:var(--red)}
+.salon .day-book .day-jumps {display:none}
+.salon .day-book.cal-wide .day-jumps {display:flex}
+.salon .day-book .day-jumps:empty {display:none}
+.salon .day-book .day-jumps button {flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;line-height:1.15;font-size:.84em;margin-bottom:.65em;padding:.48em;color:var(--wine);border-color:transparent;background:var(--pink)}
+.salon .day-book .day-jumps .s-request-link {background:var(--amber);color:var(--honey)}
+.salon .day-book .day-jumps .day-risk {background:color-mix(in srgb,var(--red),var(--paper) 92%);color:var(--red)}
+.salon .day-tip {color:var(--grey);font-size:.84em;margin:.5em .2em 0}
+.salon .day-flash {z-index:7;position:fixed;inset:auto 1em 1em;margin:auto;max-width:28em;width:fit-content;padding:.85em 1em;border-radius:1em;background:var(--deep);color:var(--on);box-shadow:var(--shadow);text-align:center;pointer-events:none}
+.salon .day-flash:empty {display:none}
+.salon .day-log .day-history {border-bottom:1px solid var(--line);padding:.8em 0;font-size:.96em}
+.salon .day-log {padding-block:.4em;max-height:55dvh;overflow:auto}
+.salon .day-log p {font-size:.95em}
+.salon .day-status {color:var(--grey);padding:.75em 0}
+.salon .day-tech-picker {display:flex;align-items:center;justify-content:space-between;gap:.45em;flex-wrap:wrap;margin-bottom:.75em}
+.salon .day-tech-picker select,.salon .day-search {font:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:2em;padding:.45em .8em}
+.salon .day-tech-picker select {max-width:65%;text-overflow:ellipsis}
+.salon .day-search {width:100%;min-height:48px;margin:.55em 0}
+.salon .day-tech .s-ok {margin-block:1em}
+.salon .day-agenda {display:grid}
+.salon .day-agenda .day-time {flex:none;font-size:.94em;min-width:5em}
+.salon .day-agenda .day-what {flex:1}
+.salon .day-agenda button:disabled {opacity:1}
+@media(hover:hover){
+  .salon .day-book .cal-lane:not(.closed):hover {background-color:color-mix(in srgb,var(--wine),transparent 96%)}
+  .salon .day-book .day-guest:hover,.salon .day-book .day-agenda button:hover {background:var(--bg)}
+}
+@media(min-width:48em){
+  :root:has(.s-workspace) #screen .day-book .cal-scroll {height:clamp(370px,calc(100dvh - 326px),820px)}
+  :root:has(.s-workspace) #screen .day-book.cal-wide .cal-scroll {height:clamp(370px,calc(100dvh - 340px),820px)}
+}
+@container salon (min-width:48em){
+  .salon .day-book .s-dock {max-height:clamp(415px,calc(100dvh - 246px),886px);overflow:auto;scrollbar-width:thin;padding-inline:.12em .28em}
+}
+@container salon (max-width:47.999em){
+  .salon .day-book .day-jumps:not(:empty) {display:flex}
+  .salon .day-book .s-dock {padding-top:.6em}
+  .salon .day-book .day-toolbar {gap:.48em}
+  .salon .day-book .day-actions {flex:1 0 auto}
+  .salon .day-book .day-actions button {flex:1}
+  .salon .day-book .day-dates {flex:1 0 auto;justify-content:space-between}
+  .salon .day-book .day-dates select {min-width:8.5em;text-align:center}
+}
+@container (max-width:36em){
+  .salon .day-book .cal-bar {gap:.26em}
+  .salon .day-book .s-view-bar {flex:0 1 auto}
+  .salon .day-book .cal-staff {flex:1}
+  .salon .day-book .s-view-switch button {font-size:.875em;padding-inline:.65em}
+  .salon .day-book .s-view-switch svg {display:none}
+  .salon .day-book .day-actions button {font-size:.93em;padding-inline:.65em}
+}
+@container salon (max-width:26em){
+  .salon .day-book {--day-gap:.5rem}
+  .salon .day-book .s-utilities .s-clock {display:none}
+  .salon .day-book .day-actions button {padding-inline:.45em;font-size:.88em}
+  .salon .day-book .day-actions svg {display:none}
+  .salon .day-book .s-head .s-utilities button {font-size:.87em;padding-inline:.57em}
+  .salon .day-book .s-head .s-utilities {gap:.25em}
+  .salon .day-book .s-head .s-title {font-size:1.14em}
+  .salon .day-book .cal-staff {margin-right:0}
+  .salon .day-book .cal-bar .cal-now {font-size:.82em;padding-inline:.42em}
+}
+@container (max-width:22em){
+  .salon .day-book .s-view-switch button {font-size:.81em;padding-inline:.48em}
+  .salon .day-book .cal-bar .cal-staff {min-width:4em;padding-inline:.3em;font-size:.82em}
+  .salon .day-book .cal-bar .cal-expand {min-width:44px;min-height:44px}
+  .salon .day-book .day-dates,.salon .day-book .day-actions {flex-basis:100%}
+}
+@container salon (max-width:20em){
+  .salon .day-book .s-head:has(.s-manage)>div:first-child {flex-basis:4.5em}
+  .salon .day-book .s-utilities button {padding-inline:.45em}
+  .salon .day-book .day-dates select {min-width:0;flex:1}
+  .salon .day-book .s-view-switch {padding:1px}
+  .salon .day-book .day-actions {flex-wrap:wrap}
+  .salon .day-book .day-actions button {white-space:normal}
+}
+.salon .day-book .day-tabs {display:flex;gap:.15em;background:var(--bar);border-radius:2em;padding:3px}
+.salon .day-book .day-tabs button {flex:1 1 auto;border:0;min-height:44px;background:transparent;padding:.45em .6em;font-size:.88em;font-weight:570;color:var(--grey)}
+.salon .day-book .day-tabs button[aria-pressed=true] {background:var(--deep);color:var(--on);box-shadow:none}
+.salon .day-book .s-panel .day-open-request {text-align:left;color:inherit;display:block;background:none;padding:.12em 0;border:0;border-radius:.35em;margin:0;font-weight:520}
+.salon .day-book .s-panel .day-open-request .s-big {display:block;font-size:clamp(1.3em,3.25cqi,1.62em);letter-spacing:-.05em}
+.salon .day-book .s-panel .day-open-request b {font-weight:640;line-height:1.35}
+.salon .day-book .s-panel .day-caption {color:inherit}
+.salon .day-book .day-arrivals {background:var(--pink);color:var(--wine);border:0}
+.salon .day-book button.s-row {display:grid;align-items:center;width:100%;height:auto;min-height:52px;background:var(--paper);border:0;border-bottom:1px solid var(--line);text-align:left;border-radius:0;font-weight:480;padding:.65em .15em}
+.salon .day-book button.s-row b {font-weight:630}
+.salon .day-book .day-queue-item {padding-bottom:.8em;border-bottom:1px solid var(--line)}
+.salon .day-book .day-queue-item .day-guest {border-bottom:0;padding:.1em .15em .7em}
+.salon .day-recommend {display:flex;gap:.6em;align-items:center;justify-content:space-between;background:var(--mint);font-size:.9em;padding:.72em;border-radius:.88em;line-height:1.4}
+.salon .day-recommend small {display:block;font-size:.94em;margin-top:.28em;font-weight:620}
+.salon .day-recommend button {font-size:.95em;flex:0 0 auto;max-width:44%;border-color:transparent;background:var(--deep);color:var(--on);padding-inline:.87em}
+.salon .day-dialog {width:min(27rem,calc(100% - 1.5rem));padding:1.15rem;max-height:90dvh;overscroll-behavior:contain}
+.salon .day-dialog h2 {font-size:1.45em}
+.salon .day-dialog .day-log button {margin:0;font-size:1em;padding:.8em .18em}
+.salon .day-dialog .day-log button .day-chip {flex-shrink:0}
+.salon .day-dialog .day-log .day-history {font-size:.96em}
+.salon .day-dialog .day-log {overscroll-behavior:contain}
+.salon .day-dialog .day-log small {font-size:.87em}
+.salon .day-tech .day-dates {justify-content:space-between}
+.salon .day-tech .day-agenda {margin-bottom:1em}
+.salon .day-tech .day-agenda button:disabled {cursor:default}
+.salon .day-book .s-dock:focus {outline:none}
+@media(min-width:48em) and (max-width:54em) {
+  :root:has(.s-workspace) .day-book .s-head:has(.s-manage) .s-utilities button {padding-inline:.6em;font-size:.91em}
+  :root:has(.s-workspace) .day-book .day-actions button {font-size:.91em}
+}
+@container salon (max-width:47.999em) {
+  .salon .day-book .cal-scroll {height:clamp(315px,calc(100dvh - 27rem),545px)}
+  .salon .day-book.cal-wide .cal-scroll {height:70dvh}
+}
+.salon .day-book .day-tabs button[data-s=issues][data-warn] {color:var(--red)}
+.salon .day-book .day-tabs button[data-s=issues][data-warn][aria-pressed=true] {background:var(--red);color:var(--on)}
+.salon .day-book .s-list .s-row.s-label {font-weight:620}
+.salon .day-book .day-dock-title .s-flat {min-height:44px}
+.salon .day-book .day-guest small {font-size:.9em}

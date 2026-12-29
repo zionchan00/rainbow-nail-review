@@ -27,13 +27,67 @@ function startPreview(){
   doc.dataset.theme=prefs.theme==='dark'?'dark':'light'
   const theme=()=>doc.dataset.theme
   let role,scene,snapshot,beforeSettings
-  const shared={status:'held',walkIn:null,ownerView:'calendar',go}
+  const shared={day:0,personal:false,receipt:null,ownerView:'calendar',go}
   // Customers only need the schedule data, not the staff and management interfaces.
   const scripts=new Map()
+  const remote=typeof rnShared!=='undefined'?rnShared:null
+  let pending=false, connectedTimer
+  const banner=$('live-status')
+  function syncStatus(connected=false){
+    clearTimeout(connectedTimer)
+    banner.hidden=false
+    if(remote?.saving){
+      banner.textContent=t('Saving to the shared demo…','正在保存到共用体验版…')
+    }else if(remote?.uncertain){
+      banner.textContent=t('Connection interrupted. Checking if the change was saved. Please don’t retry.','连接中断，正在核实是否保存，请勿重复提交。')
+    }else if(salonData.offline()){
+      banner.textContent=t('Offline · Saved schedule only. Reconnect before making changes.','已离线 · 仅显示上次保存的日程，联网后才可修改。')
+    }else if(pending){
+      banner.innerHTML=t('The book changed elsewhere.','其他页面已更新日历。')+' <button>'+t('Load latest','刷新日历')+'</button>'
+      banner.querySelector('button').onclick=()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());route()}
+    }else if(connected){
+      banner.textContent=t('Back online · Schedule refreshed','已恢复网络 · 日程已刷新')
+      connectedTimer=setTimeout(()=>syncStatus(),3500)
+    }else if(remote){
+      banner.textContent=t('Shared demo · Use fictional names and digits only','共用体验版 · 仅使用示例姓名和号码')
+    }else banner.hidden=true
+  }
+  function receive(){
+    if(document.querySelector('dialog[open]')||scene==='manage'||role==='customer'&&['details','code','move','swap','cancel'].includes(snapshot?.()?.phase)){
+      pending=true;syncStatus();return
+    }
+    const current=snapshot?.(),previousEvent=salonData.state.activity[0]?.id
+    if(!salonData.refresh())return
+    if(role==='customer'&&current?.phase!=='receipt')draw()
+    else draw(current)
+    pending=false;syncStatus()
+    // Only announce events relevant to this open role. Keep locked screens private.
+    const ev=salonData.state.activity[0]
+    if(!ev||ev.id===previousEvent||salonData.offline()||current?.view==='locked'||scene==='locked')return
+    const api=rnBook(role,en,shared)
+    if(role==='customer'&&(!current?.bookingId||current.bookingId!==ev.visitId||!ev.channels.includes('guest')))return
+    if(role==='tech'&&(!ev.channels.includes('tech')||!api.find(ev.visitId)))return
+    const time=Number.isFinite(ev.time)?api.label(ev.day)+' · '+api.clock(ev.time):''
+    banner.textContent=[ev.words[en?0:1],time].filter(Boolean).join(' · ')
+    banner.hidden=false
+    connectedTimer=setTimeout(()=>syncStatus(),5000)
+  }
+  window.addEventListener('storage',event=>{if(!remote&&(event.key===salonData.key||event.key===null))receive()})
+  window.addEventListener('rn-received',receive)
+  window.addEventListener('rn-connection',()=>{
+    syncStatus()
+    if(!remote.saving&&!document.querySelector('dialog[open]')&&!pending)draw(snapshot?.())
+  })
+  window.addEventListener('offline',()=>{syncStatus();if(!document.querySelector('dialog[open]'))draw(snapshot?.())})
+  window.addEventListener('online',()=>{syncStatus(true);if(!document.querySelector('dialog[open]')&&!pending)draw(snapshot?.())})
+  document.addEventListener('close',()=>{if(pending&&scene!=='manage')receive()},true)
+  if(!remote&&'serviceWorker' in navigator&&location.protocol==='https:'){
+    navigator.serviceWorker.register('preview-sw.js').catch(()=>{})
+  }
   function loadView(file){
     if(!scripts.has(file))scripts.set(file,new Promise((resolve,reject)=>{
       const script=document.createElement('script')
-      script.src=file+'.js?v=manage1'
+      script.src=file+'.js?v=daily2'
       script.onload=resolve
       script.onerror=()=>{scripts.delete(file);script.remove();reject()}
       document.head.append(script)
@@ -51,7 +105,7 @@ function startPreview(){
       code:['Verify a number','验证手机号'],taken:['Time just taken','时段刚被订走'],unknown:['Connection lost on submit','提交后断网'],
       already:['Already booked','已有预约'],only:['Call to book','需致电预约'],held:['Waiting for approval','等待确认'],
       confirmed:['Confirmed visit','已确认的预约'],move:['Reschedule','更改预约时间'],cancel:['Late cancellation','临时取消'],
-      receipt:['Chloe’s request','Chloe 的申请']
+      receipt:['Latest visit','最近预约']
     },
     owner:{normal:['Today’s schedule','今日日程'],manage:['Manage salon','管理门店'],menu:['Services & prices','服务与价格'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change example','调班示例'],...common},
     desk:{normal:['Day calendar','日历'],manage:['Manage salon','管理门店'],listen:['Voice commands','语音指令'],undo:['Undo approval','撤回确认'],locked:['Locked screen','锁屏'],...common},
@@ -60,15 +114,15 @@ function startPreview(){
   const suggestions={customer:['menu','return','pair','move','taken','receipt'],owner:['manage','normal','menu','walk','shift','close'],desk:[],tech:['offline','empty','normal']}
   const help={
     menu:['Compare prices per guest. Open Details to see what’s included. The salon can confirm timing by phone for services without a duration.','这里显示每人价格。点击详情查看服务内容。未列时长的项目，请致电门店确认。'],
-    customer:['Try the 10:45 am manicure to follow Chloe’s request from booking to approval.','选择上午 10:45 的普通修手，跟着 Chloe 体验预约和店主审批。'],
+    customer:['Try any time, then switch to Owner to review the request.','尝试预约任意时段，然后切换到店主查看申请。'],
     owner:['Check who’s free, review a request or see which walk-ins will fit between visits.','看谁有空、处理申请，或找出能接待散客的技师。'],
     tech:['Check your next confirmed visit and see how much time you can take for a break.','查看下一位已确认的客人，试试能休息多久。'],
-    return:['Chloe’s number is already verified. Pick a time and confirm in two taps.','Chloe 已验证手机号。选好时间后，再点一下就能确认。'],
+    return:['Nora’s number is already verified. Pick a time and confirm in two taps.','Nora 已验证手机号。选好时间后，再点一下就能确认。'],
     pair:['Two friends want to finish by 4 pm. Only times with two free technicians are shown.','两位朋友想在下午四点前结束。只显示两位技师能同时开始的时段。'],
     move:['Compare another time. Your current appointment stays in place until you confirm.','试试换个时间。确认之前，原来的预约会一直保留。'],
     shift:['Try a different start time for Anna and see which appointments can stay in place.','调整 Anna 的上班时间，看看哪些预约能保持不变。'],
-    close:['Mark only missed visits, then review the exceptions before saving.','只需标记未到的客人，保存前再核对一次。'],
-    receipt:['Review the same 10:45 am request from the owner or front desk view.','切换到店主或前台，处理同一笔 10:45 的申请。'],
+    close:['Review past visits, finish services or correct a no-show.','核对已结束的预约，标记完成或更正未到记录。'],
+    receipt:['Review the same visit from the owner or front desk view.','切换到店主或前台，处理同一笔预约。'],
     walk:['Choose a service to see who can finish it before their next booking.','选择项目，看哪位技师能在下一笔预约前完成。'],
     taken:['Compare nearby times or change technicians to keep the original start.','看看相近的时段，或换位技师保留原来的时间。'],
     offline:['This example simulates a connection problem. You can reconnect when ready.','这里模拟网络中断。可以试试重新连接。'],
@@ -90,26 +144,27 @@ function startPreview(){
     doc.dataset.role=role
     document.title=t(...(scene==='manage'?choices[role].manage:titles[role]))+' · Rainbow Nail '+t('Preview','体验版')
     $('title').textContent=t(...titles[role])
-    document.querySelector('.logo').href='index.html?v=manage1&lang='+lang()
+    document.querySelector('.logo').href='index.html?v=daily2&lang='+lang()
     $('lang').innerHTML=icon('globe')+t('中文','English')
     $('lang').lang=en?'zh-Hans':'en'
     $('guide').textContent=t('Walkthrough & feedback','讲解与反馈')
     $('feedback').innerHTML=icon('guide')+$('guide').textContent
     $('more').textContent=t('Walkthrough & feedback','讲解与反馈')+' ↗'
-    for(const id of ['guide','more','feedback'])$(id).href='practice.html?v=manage1&lang='+lang()
+    for(const id of ['guide','more','feedback'])$(id).href='practice.html?v=daily2&lang='+lang()
     $('menu-title').textContent=t('Preview settings','体验版设置')
     $('menu').innerHTML=`<span>${t('Menu','菜单')}</span>`+icon('menu')
     $('menu').setAttribute('aria-label',t('Menu','菜单'))
     $('close').innerHTML=icon('close')
     $('close').setAttribute('aria-label',t('Close','关闭'))
-    $('privacy').textContent=t('Sample visits only. Nothing is booked, called or sent. Salon edits and feedback are saved in this browser only.','所有预约均为演示，不会真的预约、拨号或发短信。门店更改和反馈仅保存在当前浏览器中。')
+    $('privacy').textContent=remote?t('Fictional visits only. Anyone on this demo server can see and change the sample book. No real calls or texts.','仅限示例预约。共用体验版的所有人都能查看和编辑日程，不会拨号或发短信。'):
+      t('Sample visits only. Nothing is booked, called or sent. Salon edits and feedback are saved in this browser only.','所有预约均为演示，不会真的预约、拨号或发短信。门店更改和反馈仅保存在当前浏览器中。')
     $('footnote').textContent=t('Markham · Demo only. No real bookings, calls or texts.','万锦店 · 仅供体验，不会真的预约、打电话或发短信。')
     $('roles').setAttribute('aria-label',t('Choose a role','选择身份'))
     $('roles').innerHTML=Object.entries(roles).map(([id,name])=>`<a data-role="${id}" href="#${id}" ${role===id?'aria-current="page"':''}>${icon(id)}<span>${t(...name)}</span></a>`).join('')
     $('case-label').textContent=t('Demo','演示')
     $('case').setAttribute('aria-label',t('Try a scenario','选择演示情景'))
     $('case').innerHTML=Object.entries(choices[role]).map(([id,name])=>`<option value="${id}" ${id===scene?'selected':''}>${t(...name)}</option>`).join('')
-    const reset=t('Reset demo','重置演示')
+    const reset=t('Restart this view','重开此页面')
     $('reset').innerHTML=icon('reset')
     $('reset').title=reset
     $('reset').setAttribute('aria-label',reset)
@@ -122,9 +177,9 @@ function startPreview(){
     host.setAttribute('aria-label',t(...titles[role]))
     host.onclick=host.onchange=host.onsubmit=host.oninput=null
     host.replaceChildren()
-    const files=scene==='manage'?['manage','manage-team','manage-services']:
-      role==='customer'||scene==='menu'?[]:['staff']
-    const ready=scene==='manage'?typeof manageSalon==='function'&&typeof manageServices==='function'&&typeof manageTeam==='function':typeof staffStudy==='function'
+    const files=scene==='manage'?['manage','manage-team','manage-services','rules']:
+      role==='customer'||scene==='menu'?[]:['staff','visits']
+    const ready=scene==='manage'?typeof manageSalon==='function'&&typeof manageServices==='function'&&typeof manageTeam==='function'&&typeof manageRules==='function':typeof staffStudy==='function'&&typeof showVisit==='function'
     if(files.length&&!ready){
       snapshot=undefined
       host.innerHTML=`<p role="status" class="view-loading">${t('Loading…','加载中…')}</p>`
@@ -146,6 +201,8 @@ function startPreview(){
   function route(){
     let [r,s]=location.hash.slice(1).split('/')
     salonData.refresh()
+    if(role==='desk'&&r!=='desk')shared.personal=false
+    pending=false;syncStatus()
     if(role===r&&scene==='normal'&&['owner','desk'].includes(r)&&['menu','manage'].includes(s))beforeSettings=snapshot?.()
     const restore=role===r&&['menu','manage'].includes(scene)&&(!s||s==='normal')
     role=Object.hasOwn(roles,r)?r:'customer'
@@ -167,7 +224,7 @@ function startPreview(){
     go(link.dataset.role)
   }
   $('reset').onclick=()=>{
-    Object.assign(shared,{status:'held',walkIn:null,ownerView:'calendar'})
+    Object.assign(shared,{day:0,personal:false,receipt:null,ownerView:'calendar'})
     beforeSettings=undefined
     route()
     $('reset').focus({preventScroll:true})
@@ -207,4 +264,5 @@ function startPreview(){
   window.addEventListener('hashchange',route)
   route()
 }
-startPreview()
+if(typeof rnShared!=='undefined')rnShared.ready.then(startPreview)
+else startPreview()

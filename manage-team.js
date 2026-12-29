@@ -1,28 +1,31 @@
 // A weekly shift and a check-in are independent. A scheduled person may be away.
 function manageTeam(root, ctx, initial = {}) {
-  const {en, t, esc, canEdit, team, services, groups, saveTech, notify, now} = ctx
+  const {en, t, esc, canEdit, team, services, groups, saveTech, notify, now, api} = ctx
   const days = en ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : ['周一','周二','周三','周四','周五','周六','周日']
   const weekdays = en ? ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] : days
   const pad = n => String(n).padStart(2,'0')
   const hhmm = n => pad(Math.floor(n/60))+':'+pad(n%60)
-  const clock = n => en ? (Math.floor(n/60)%12||12)+':'+pad(n%60)+(n<720?' am':' pm') : hhmm(n)
+  const clock = n => n===1440 ? t('midnight','24:00') : api.clock(n)
   const range = shift => shift ? clock(shift.start)+'–'+clock(shift.end) : t('Day off','休息')
-  const working = person => person.active && person.shifts[0]?.start<=now && person.shifts[0].end>now
+  const working = person => person.active && !api.away(person.id,0)
+    && api.hours(0)?.start<=now && api.hours(0).end>now
+    && person.shifts[0]?.start<=now && person.shifts[0].end>now
   const present = person => working(person) && person.present
   const offered = services.filter(item=>item.active!==false)
   const view = document.createElement('section')
   view.className = 'mt-team'
   root.replaceChildren(view)
-  let day = initial.day || 0
+  let day = initial.day ?? api.day
   let query = initial.query || ''
   let draft = initial.draft || null
   let checkIn = draft?.present || false
   let checkingOut = null
   const member = id => team.find(person=>person.id===id)
-  const dayLabel = i => i===0 ? t('Today · Mon','今天 · 周一') : weekdays[i]
+  const dayLabel = i => i===0 ? t('Today · Mon','今天 · 周一') : api.label(i)
   const status = person => {
     if(!person.active) return t('Inactive','已停用')
-    const shift = person.shifts[day]
+    if(api.away(person.id,day))return t('Time off','请假')
+    const shift = api.shift(person.id,day)
     if(!shift) return t('Off','休息')
     if(day) return t('Scheduled','已排班')
     if(shift.start>now) return t('Later','稍后上班')
@@ -35,7 +38,7 @@ function manageTeam(root, ctx, initial = {}) {
     target.scrollIntoView({block:'nearest'})
   }
   function visits(person) {
-    return person.id ? ctx.visits(person.id).filter(v=>v.svc!==4 && v.guest) : []
+    return person.id ? api.visits(0).filter(v=>v.tech===person.id && api.active(v) && v.status!=='block' && v.status!=='done') : []
   }
   function remaining(person) {
     const count = visits(person).filter(v=>v.at+v.len>now).length
@@ -48,7 +51,7 @@ function manageTeam(root, ctx, initial = {}) {
     const state = status(person)
     const badge = `mg-chip${day===0 && here?' good':day===0 && working(person)?' warn':''}`
     const name = esc(person.name)
-    const hours = person.active ? range(person.shifts[day]) : t('Off the roster','不参与排班')
+    const hours = person.active ? range(api.shift(person.id,day)) : t('Off the roster','不参与排班')
     const confirm = checkingOut===person.id
     return `<div class="mt-row">
       <button type="button" class="mg-row" data-edit-tech="${i}">
@@ -76,30 +79,33 @@ function manageTeam(root, ctx, initial = {}) {
     draft = null
     checkingOut = null
     const active = team.filter(p=>p.active)
-    const scheduled = active.filter(p=>p.shifts[day]).length
+    const scheduled = active.filter(p=>api.shift(p.id,day)).length
+    const away = active.filter(p=>api.away(p.id,day)).length
     view.innerHTML = `<div class="mg-head">
       <div><h2 tabindex="-1">${t('Technicians','美甲师')}</h2>
-        <p class="mg-muted">${day ? t(`${weekdays[day]} · ${scheduled} scheduled`,`${weekdays[day]} · ${scheduled} 人排班`) :
-          t(`Mon, Dec 7 · ${clock(now)}`,`12 月 7 日 周一 · ${clock(now)}`)}</p></div>
-      ${canEdit?`<button type="button" class="mg-primary" data-new-tech>${t('+ Add technician','＋ 添加技师')}</button>`:''}
+        <p class="mg-muted">${api.label(day)} · ${day?t(`${scheduled} scheduled`,`${scheduled} 人排班`):clock(now)}</p></div>
+      <div class="ms-create">
+        <a href="${ctx.link('absence')}" class="mg-secondary" data-absence>${t('Time off','请假')}${away?' · '+away:''}</a>
+        ${canEdit?`<button type="button" class="mg-primary" data-new-tech>${t('+ Add technician','＋ 添加技师')}</button>`:''}
+      </div>
     </div>
     <div class="mg-tools">
       <input type="search" value="${esc(query)}" placeholder="${t('Search team','搜索技师')}" aria-label="${t('Search team','搜索技师')}">
-      <select name="weekday" aria-label="${t('Day of week','星期')}">${days.map((_,i)=>`<option value="${i}" ${day===i?'selected':''}>${dayLabel(i)}</option>`).join('')}</select>
+      <select name="weekday" aria-label="${t('Team date','团队日期')}">${Array.from({length:31},(_,i)=>`<option value="${i}" ${day===i?'selected':''}>${dayLabel(i)}</option>`).join('')}</select>
     </div>
     <p class="mg-error" role="alert" hidden></p>
     <div class="mg-list"></div>`
     rows()
   }
   function fresh() {
-    return {name:'',active:true,present:false,skills:null,shifts:days.map((_,i)=>i===day?{start:600,end:1140}:null)}
+    return {name:'',active:true,present:false,skills:null,shifts:days.map((_,i)=>i===day%7?(api.rules.hours[i]||{start:600,end:1140}):null)}
   }
   function shiftEditor(i) {
     const shift = draft.shifts[i]
-    const fallback = draft.shifts[day] || draft.shifts.find(Boolean) || {start:600,end:1140}
+    const fallback = api.rules.hours[i] || draft.shifts[day%7] || draft.shifts.find(Boolean) || {start:600,end:1140}
     const time = (field,label) => {
       const selected = (shift||fallback)[field]
-      const times = Array.from({length:36},(_,k)=>600+(k+(field==='end'?1:0))*15)
+      const times = Array.from({length:96},(_,k)=>(k+(field==='end'?1:0))*15)
       return `<select name="${field}${i}" aria-label="${weekdays[i]} · ${label}" ${shift?'':'disabled'}>
         ${times.map(n=>`<option value="${n}" ${n===selected?'selected':''}>${hhmm(n)}</option>`).join('')}
       </select>`
@@ -144,7 +150,7 @@ function manageTeam(root, ctx, initial = {}) {
       <h2 tabindex="-1">${esc(draft.name)}</h2>
       <button type="button" class="mg-secondary" data-back-team>${t('Back to team','返回团队')}</button>
     </div>
-    <p class="mg-muted">${t('Today','今天')} · ${range(draft.shifts[0])} · ${present(draft)?t('Present','已到店'):t('Away','未到店')}</p>
+    <p class="mg-muted">${api.label(day)} · ${range(api.shift(draft.id,day))} · ${status(draft)}</p>
     <h3>${t('Weekly hours','每周工时')}</h3>
     ${weekdays.map((day,i)=>`<div class="mt-read"><b>${day}</b><span>${range(draft.shifts[i])}</span></div>`).join('')}
     <details class="mt-skills"><summary>${t('Services','服务项目')} · ${items.length}</summary>
@@ -164,7 +170,7 @@ function manageTeam(root, ctx, initial = {}) {
         <p class="mg-muted" data-presence></p>
       </div>
       <fieldset class="mt-week"><legend>${t('Weekly hours','每周排班')}</legend>
-        <p class="mg-muted">${t('Repeats weekly. Times use the 24-hour clock.','按周重复，时间为 24 小时制。')}</p>
+        <p class="mg-muted">${t('Repeats weekly. Only times within salon hours are bookable. Use Time off for a single date.','按周重复。只能预约营业时间内的时段。单日请假请在团队列表选择“请假”。')}</p>
         ${booked.length?`<p class="mg-note">${t(`Today’s visits run from ${clock(earliest)} to ${clock(latest)}.`,`今天的预约从 ${clock(earliest)} 至 ${clock(latest)}。`)}</p>`:''}
         <div class="mt-shift mg-muted"><span>${t('Day','星期')}</span><span>${t('Start','上班')}</span><span>${t('End','下班')}</span></div>
         ${days.map((_,i)=>shiftEditor(i)).join('')}
@@ -276,6 +282,7 @@ function manageTeam(root, ctx, initial = {}) {
     const field = event.target
     if(field.name==='weekday'){
       day=Number(field.value)
+      api.day=day
       roster()
       focus(view.querySelector('[name=weekday]'))
       return

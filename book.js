@@ -11,7 +11,11 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   let query='', category='all', inquiry=null, expanded=-1, menuScroll=0, showAbout=false
   const label=item=>(en?item.en:item.zh)||item.en||item.zh
   const textFor=item=>escape(item.about?.[en?0:1]||'')
-  const addon=item=>item.extra&&catalogue.find(a=>a.id===item.extra&&a.group==='addons'&&visible(a)&&priced(a))
+  const api=rnBook('customer',en,shared)
+  const addons=item=>api.extras(item.id)
+  let bookingId=null, booked=null, error='',selectedExtras=[]
+  const realFlow=['normal','menu','return','pair'].includes(scene)
+  const groupOf=v=>v?.group?api.all().filter(x=>x.group===v.group):v?[v]:[]
   const money=(value,from=false)=>{
     if(value==null)return tr('询价','Ask for price')
     const amount=rnCash(value)
@@ -19,31 +23,31 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   }
   const priceOf=item=>money(item.price,item.from)
   const durationText=min=>en?(min<60?min+' min':Math.floor(min/60)+' hr'+(min%60?' '+min%60+' min':'')):(min<60?min+' 分钟':Math.floor(min/60)+' 小时'+(min%60?' '+min%60+' 分钟':''))
-  // The held Chloe example keeps its original terms even after a menu edit.
   const service=()=>original?originalMani:catalogue[s]
-  const addOn=()=>extra&&addon(service())
+  const selected=()=>addons(service()).filter(item=>selectedExtras.includes(item.id))
   const charge=(count=1)=>{
-    const cents=Math.round(service().price*100)+Math.round((addOn()?.price||0)*100)
-    return money(cents*count/100,service().from||addOn()?.from)
+    if(booked)return money(Math.round(booked.price*100)*count/100,booked.from)
+    const items=[service(),...selected()]
+    return money(items.reduce((n,item)=>n+Math.round(item.price*100),0)*count/100,items.some(x=>x.from))
   }
   const total=()=>charge(people)
   const breakdown=()=>people>1?tr('每人 '+charge()+' × '+people+' 人',charge()+' each × '+people):''
   const amount=()=>`<span class="rn-amount">${total()}</span>`
-  const name=()=>label(service())+(addOn()?tr('＋',' + ')+label(addOn()):'')
-  const duration=()=>service().min+(addOn()?.min||0)
+  const name=()=>booked?.title||[service(),...selected()].map(label).join(' + ')
+  const duration=()=>booked?.len??(service().min+selected().reduce((n,item)=>n+item.min,0))
   const arrow='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>'
   const town=tr('万锦店','Markham')
   const labels=[tr('今天','Today'),tr('明天','Tomorrow')]
   const days=Array.from({length:31},(_,i)=>new Date(Date.UTC(2026,11,7+i,12)).toLocaleDateString(en?'en-US':'zh-CN',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'}))
   const hh=t=>`${en?(Math.floor(t/60)%12||12):Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`
-  const clock=t=>hh(t)+(en?(t>=720?' PM':' AM'):'')
+  const clock=t=>hh(t)+(en?(t>=720&&t<1440?' PM':' AM'):'')
   const span=(t,len)=>`${t<720&&t+len>=720?clock(t):hh(t)}–${clock(t+len)}`
   const dateTxt=d=>labels[d]?`${labels[d]} · ${days[d]}`:days[d]
   const minutes=n=>tr(`${n} 分钟`,`${n} min`)
   const returning=scene==='return', pair=scene==='pair'
-  const lanes=staffSchedule(staffServices(en),shared?.status,shared?.walkIn,en)
+  const lanes=RN_TEAM.filter(p=>p.active)
   const staff=[tr('不指定美甲师','Any technician'),...lanes.map(lane=>lane.name)]
-  const cindy=lanes.find(person=>person.id==='Cindy')
+
   const now=RN_NOW
   const preferred=pair?'pedi':returning?'shellac-mani':'mani'
   const first=catalogue.findIndex(bookable)
@@ -67,43 +71,24 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
 
   const headcount=()=>tr(`${people} 人`,people===1?'1 person':`${people} people`)
   const party=()=>headcount()+(people>1?tr(' · 同一项目，同时开始',' · Same service, same start'):'')
-  const who=()=>tech&&people>1?tr(`其中一位由 ${staff[tech]} 服务`,`One guest with ${staff[tech]}`):staff[tech]
+  const who=()=>booked?groupOf(booked).map(v=>RN_TEAM.find(p=>p.id===v.tech)?.name).filter(Boolean).join(', '):tech&&people>1?tr(`其中一位由 ${staff[tech]} 服务`,`One guest with ${staff[tech]}`):staff[tech]
   const qualified=(person,item,art)=>person&&(!person.skills||(
-    person.skills.includes(item.id)&&(!art||person.skills.includes(item.extra))))
-  const shiftFor=(person,d)=>{
-    const shift=person.shifts[d%7]
-    return d===0&&shift?.start<=now&&!person.present?null:shift
-  }
-  // Only the original example can reuse the pending block in Cindy's column.
-  const isChloe=(item,d,t,size,whom,art)=>shared?.status==='held'&&scene==='normal'&&
-    d===0&&t===645&&size===1&&!whom&&!art&&
-    ['id','min','price','from','en','zh'].every(key=>item[key]===originalMani[key])&&
-    qualified(cindy,item,false)&&free(cindy,d,t,item.min,true)
-  function free(person,d,t,len,reuseHold){
-    const shift=shiftFor(person,d)
-    if(!shift||t<shift.start||t+len>shift.end)return false
-    return d!==0||person.visits.every(v=>v.at>=t+len||v.at+v.len<=t||
-      (reuseHold&&person.id==='Cindy'&&v.pending&&v.guest==='Chloe'&&v.at===t))
-  }
+    person.skills.includes(item.id)&&(!art||selectedExtras.every(id=>person.skills.includes(id)))))
   function slots(d=day,index=s,whom=tech,size=people,art=extra) {
     if(d===0&&draft==='empty')return []
     const item=original&&phase==='move'?originalMani:catalogue[index]
-    if(!bookable(item))return []
-    const dur=item.min+(art?(addon(item)?.min??0):0)
-    const start=d===0?Math.ceil(now/15)*15:600
-    const team=lanes.filter(person=>qualified(person,item,art)&&shiftFor(person,d))
-    if(team.length<size||(whom&&!team.includes(lanes[whom-1])))return []
-    const times=[]
-    for(let t=start;t+dur<=1140;t+=15) {
-      if(d===old?.day&&t===old.start&&phase==='move')continue
-      if(d===blocked?.day&&t===blocked.time&&(whom===blocked.who||!blocked.who))continue
-      if((by&&t+dur>by)||(after&&t<1020))continue
-      const reuseHold=isChloe(item,d,t,size,whom,art)
-      const available=team.filter(person=>free(person,d,t,dur,reuseHold))
-      if(available.length<size||(whom&&!available.includes(lanes[whom-1])))continue
-      times.push(t)
-    }
-    return times
+    if(!booked&&!bookable(item))return []
+    const group=groupOf(booked)
+    const extras=booked?.extras||(art?selectedExtras:[])
+    const len=booked?.len??(item.min+(art?selected().reduce((n,x)=>n+x.min,0):0))
+    const serviceId=booked?.serviceId??item.id
+    return api.slots({day:d,len,serviceId,extras,ignore:group.map(v=>v.id)}).filter(({at,team})=>{
+      if(at%15||d===old?.day&&at===old.start&&phase==='move')return false
+      if(d===blocked?.day&&at===blocked.time&&(whom===blocked.who||!blocked.who))return false
+      if((by&&at+len>by)||(after&&at<1020))return false
+      if(group.length)return group.every(v=>team.some(p=>p.id===v.tech))
+      return team.length>=size&&(!whom||team.includes(lanes[whom-1]))
+    }).map(x=>x.at)
   }
   const visit=()=>`<div class="recap"><small>${dateTxt(day)} · ${town}</small><b>${span(chosen,duration())}</b><p>${escape(name())}</p><small>${party()}<br>${escape(who())} · ${durationText(duration())}</small>
       <div class="rn-total"><span>${tr('服务合计','Service total')}${people>1?'<small>'+breakdown()+'</small>':''}</span>${amount()}</div></div>`
@@ -159,8 +144,8 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
           const next=slots(day,index,who,people,art)[0]
           info+=' · '+(next==null?tr('当天无时段','No times this day'):tr('最早 '+clock(next),'Next '+clock(next)))
         }
-        const art=addon(item)
-        const description=[textFor(item),art?`${escape(label(art))} · ${priceOf(art)} · +${durationText(art.min)}`:''].filter(Boolean).join(' ')
+        const art=addons(item)
+        const description=[textFor(item),...art.map(a=>`${escape(label(a))} · ${priceOf(a)} · +${durationText(a.min)}`)].filter(Boolean).join(' ')
         const details=description?btn(tr('详情','Details')+arrow,'expand'+index,'rn-detail',`aria-label="${escape(label(item)+' · '+tr('详情','Details'))}" aria-expanded="${expanded===index}" aria-controls="info-${index}"`):''
         const target=(available?'svc':'ask')+index
         const top=`<span class="rn-name">${escape(label(item))}</span><span class="rn-cost">${priceOf(item)}${reference?'':arrow}</span>`
@@ -199,8 +184,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   function options() {
     const person=toggle(headcount(),'people')
     const technician=named?toggle(escape(staff[tech]),'tech'):''
-    const art=addon(catalogue[s])
-    const design=art?`<label class="check"><input type="checkbox" name="art" ${extra?'checked':''}>${escape(label(art))} · ${priceOf(art)} · +${minutes(art.min)}</label>${textFor(art)?note(textFor(art)):''}`:''
+    const design=addons(catalogue[s]).map(art=>`<label class="check"><input type="checkbox" name="art" value="${escape(art.id)}" ${selectedExtras.includes(art.id)?'checked':''}>${escape(label(art))} · ${priceOf(art)} · +${minutes(art.min)}</label>${textFor(art)?note(textFor(art)):''}`).join('')
     const choices=staff.map((name,i)=>(!i||qualified(lanes[i-1],catalogue[s],extra))?action(escape(name),tech,i,'with'):'')
     const reset=msg==='tech'?tr('之前选择的美甲师不提供这项服务，已改为不指定。','Your previous technician doesn’t offer this service. Switched to any technician.'):tr('已移除彩绘，请重新确认附加项目。','Design removed. Check extras for this service.')
     return selection()+
@@ -218,7 +202,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     const cutoff=by?tr(`${clock(by)} 前结束`,'Finish by '+clock(by)):after?tr('17:00 以后','After 5 PM'):tr('时间偏好','Time preferences')
     const filter=`<div class="spread"><b>${days[day]}</b>${toggle(cutoff,'limits','light')}</div>`+
       (pop==='limits'?`<div class="chips">${action(tr('不限时间','Any time'),!by&&!after?0:-1,0,'by')}${action(tr('17:00 以后','After 5 PM'),after?1:0,1,'by')}</div>
-      <label class="label">${tr('最晚结束时间','Finish by')}<select name="endBy"><option value="0">${tr('不限','No deadline')}</option>${Array.from({length:33},(_,i)=>660+i*15).map(t=>`<option value="${t}" ${by===t?'selected':''}>${clock(t)}</option>`).join('')}</select></label>${wide(tr('查看可约时段','Show times'),'doneFilter','light')}`:'')
+      <label class="label">${tr('最晚结束时间','Finish by')}<select name="endBy"><option value="0">${tr('不限','No deadline')}</option>${Array.from({length:Math.floor(((api.hours(day)?.end??1140)-(api.hours(day)?.start??600))/15)},(_,i)=>(api.hours(day)?.start??600)+(i+1)*15).map(t=>`<option value="${t}" ${by===t?'selected':''}>${clock(t)}</option>`).join('')}</select></label>${wide(tr('查看可约时段','Show times'),'doneFilter','light')}`:'')
     let result=''
     if(draft==='loading')result=`<div class="times" aria-busy="true">${'<i></i>'.repeat(6)}</div>`+note(tr('正在查询可约时段…','Checking times…'))+wide(tr('模拟加载完成','Show sample times'),'online')
     else if(draft==='offline')result=box(`<b>${tr('暂时无法更新时段','Can’t update openings')}</b><small>${tr('选择已保留。请检查网络后重试。','Check your connection. Your choices are still here.')}</small>`,'hold')+wide(tr('重试','Try again'),'online')
@@ -243,7 +227,9 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     return dates+filter+result
   }
   function landing() {
-    return options()+picker()+
+    const last=api.find(api.latest)
+    const recent=realFlow&&last&&api.latest!=='chloe'&&['confirmed','held','waiting'].includes(last.status)?wide(tr('查看最近预约','Latest visit')+' · '+dateTxt(last.day)+' '+clock(last.at),'latest','light'):''
+    return options()+picker()+recent+
       (returning?'':`<div class="bl"><p><strong>${tr('第一次来？','First visit?')}</strong><br>${tr('我们会先为你留位。请等门店确认后再出发。','We’ll hold your time for review. Wait for confirmation before coming in.')}</p></div>`)+
       `<small>${tr('以上均为万锦当地时间。','Times are local to Markham.')}</small>`
   }
@@ -254,13 +240,13 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   function form() {
     const submit=returning?tr(`预约 ${clock(chosen)}`,`Book ${clock(chosen)}`):tr(`申请 ${clock(chosen)}`,`Request ${clock(chosen)}`)
     return back(tr('返回时段','Times'),'home')+title(tr('核对预约信息','Review your visit'))+visit()+imminent()+
-      `<div class="sample"><small>${tr('示例顾客','Sample guest')}</small><strong>Chloe · ••• 0142</strong><small>${proven?tr('这台设备已验证过示例号码。','Sample number verified on this device.'):tr('仅供体验，不会发送短信。','No text will be sent.')}</small></div>`+
+      `<div class="sample"><small>${tr('示例顾客','Sample guest')}</small><strong>Nora · ••• 0196</strong><small>${proven?tr('这台设备已验证过示例号码。','Sample number verified on this device.'):tr('仅供体验，不会发送短信。','No text will be sent.')}</small></div>`+
       note(returning?tr('这位老顾客可以直接确认预约。','This returning guest is eligible for instant confirmation.'):tr('首次到店需门店确认。验证手机后仍需等待确认。','First visits need salon approval, even after phone verification.'))+
       main(proven?submit:tr('获取示例验证码','Get sample code'),proven?'send':'getCode')
   }
   function code() {
     return back(tr('核对预约','Review visit'),'details')+title(tr('验证手机号码','Verify your number'))+visit()+
-      `<div class="sample"><small>${tr('尾号 0142 的示例验证码','Sample code for ••• 0142')}</small><strong class="otp">123456</strong><small>${tr('无需输入个人信息。不会发送短信。','No personal details needed. No text is sent.')}</small></div>`+
+      `<div class="sample"><small>${tr('尾号 0196 的示例验证码','Sample code for ••• 0196')}</small><strong class="otp">123456</strong><small>${tr('无需输入个人信息。不会发送短信。','No personal details needed. No text is sent.')}</small></div>`+
       (saved?note(tr("已更新示例码。","Sample code refreshed.")):'')+note(tr('提交后请等门店确认再出发。','Wait for salon confirmation before heading over.'))+
       main(tr(`使用示例码申请 ${clock(chosen)}`,`Use code & request ${clock(chosen)}`),'verify')+wide(tr('重新获取示例码','Resend sample code'),'resend','light')
   }
@@ -272,7 +258,14 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
         note(declined?tr('这个时段没有约成。可以换个时间，或致电门店。','That time is no longer held. Try another time or call the salon.'):tr('已释放原时段。','Your time has been released.'))+
         main(declined?tr('选择其他时间','Choose another time'):tr('重新预约','Start a new visit'),'new')
     }
+    if(['waiting','started','done','missed'].includes(state)){
+      const status={waiting:tr('已到店','Checked in'),started:tr('服务中','In service'),done:tr('已完成','Visit complete'),missed:tr('未到店','Missed visit')}
+      return title(status[state])+visit()+main(tr('重新预约','Book again'),'new')
+    }
     const wait=state==='held'
+    const group=groupOf(booked)
+    const split=group.some(v=>v.day!==booked.day||v.at!==booked.at||v.len!==booked.len||v.price!==booked.price||v.status!==state||v.title!==booked.title)
+    if(split)return title(tr('预约已有变更','Your group has changed'))+group.map(v=>box('<b>'+escape(v.guest)+'</b><br>'+dateTxt(v.day)+' · '+clock(v.at)+' · '+escape(v.title)+' · '+money(v.price,v.from)+' · '+escape(v.status))).join('')+note(tr('如需更改，请致电门店。','Call the salon to make another change.'))+main(tr('致电万锦店','Call Markham'),'call')
     const status=wait?tr('等待门店确认','Waiting for the salon'):tr('预约已确认','Confirmed')
     const heading=wait?tr(`已为你预留 ${clock(chosen)}`,`${clock(chosen)} is held`):changed?tr('已成功改期','Your visit has moved'):tr('预约成功','You’re booked')
     return badge(status)+title(heading)+
@@ -303,7 +296,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
       box(`<b>${dateTxt(old.day)}</b><br>${span(old.start,duration())}<small>${tr('改期成功前会保留原时段，美甲师不变。','Your current time stays yours until the move succeeds. Same technicians.')}</small>`)+picker(true)
     if(phase==='swap')return back(tr('另选时间','Pick another time'),'move')+title(people>1?tr('全部一起改期？','Move everyone?'):tr('确认改期？','Move your visit?'))+
       note(tr('原时间','Current visit')+' · '+dateTxt(old.day)+' · '+span(old.start,duration()))+visit()+
-      (linked?note(tr('改期仅在顾客演示中生效，店主演示保留原预约。','This move is a customer-only example. The owner demo keeps the original visit.')):'')+
+      (linked?note(tr('新时间将在店主和前台日历同步更新。','The owner and front desk calendars will update together.')):'')+
       main(tr(`改到 ${clock(chosen)}`,'Move to '+clock(chosen)),'commitMove')+wide(tr('保留原时间','Keep original time'),'keep')
     if(phase==='cancel') {
       const cutoff=clock(chosen-120)
@@ -319,7 +312,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   }
   function render(preserve='') {
     const focused=host.contains(document.activeElement)
-    const contents=phase==='menu'?menu():phase==='land'?landing():phase==='details'?form():phase==='code'?code():phase==='receipt'?receipt():other()
+    const contents=(error?'<p role="alert" class="callout hold">'+escape(error)+'</p>':'')+(phase==='menu'?menu():phase==='land'?landing():phase==='details'?form():phase==='code'?code():phase==='receipt'?receipt():other())
     const phone=`<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"><path d="M5 3h3l2 5-2.2 2.2a16 16 0 0 0 6 6l2.2-2.2 5 2v3a2 2 0 0 1-2 2C10 20.4 3.6 14 3 5a2 2 0 0 1 2-2Z"/></svg>`
     const brand=phase==='menu'||phase==='inquiry'?'':`<div class="brand"><b>${town}</b>${phase==='land'?btn(tr('服务与价格','Services & prices'),'choose','rn-browse'):''}${phase==='call'?'':btn(phone+tr('致电','Call'),'call','call')}</div>`
     host.innerHTML=`<div class="book" lang="${en?'en':'zh-CN'}" tabindex="-1">${brand}<div class="inside">${contents}</div></div>`
@@ -331,11 +324,28 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
       ;(previous||app).focus({preventScroll:true})
     }
   }
+  function restoreVisit(id) {
+    const v=api.find(id)
+    if(!v)return false
+    bookingId=id;booked=v;linked=true;state=v.status;original=false
+    day=v.day;chosen=v.at;s=catalogue.findIndex(x=>x.id===v.serviceId)
+    tech=lanes.findIndex(x=>x.id===v.tech)+1
+    selectedExtras=v.extras;extra=!!selectedExtras.length
+    people=groupOf(v).length;phase='receipt'
+    return true
+  }
   function send() {
-    linked=!!isChloe(catalogue[s],day,chosen,people,tech,extra)
-    if(linked)tech=lanes.indexOf(cindy)+1
-    state=returning?'confirmed':'held'
-    phase='receipt'
+    if(realFlow){
+      const result=api.guestSave({day,at:chosen,serviceId:service().id,extras:selectedExtras,size:people,
+        tech:lanes[tech-1]?.id,guest:'Nora',confirmed:returning})
+      if(!result.ok){error=result.error;return}
+      shared.receipt=result.visit.id
+      api.day=day
+      restoreVisit(result.visit.id)
+    }else{
+      state=returning?'confirmed':'held'
+      phase='receipt'
+    }
     draft='normal'
   }
   function checkTechnician(){
@@ -358,14 +368,19 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
   }
   host.onchange=e=>{
     if(e.target.name==='category'){category=e.target.value;refreshList();return}
-    if(e.target.name==='art'){extra=e.target.checked;msg=false;checkTechnician();all=false;render('art')}
+    if(e.target.name==='art'){
+      const id=e.target.value||addons(catalogue[s])[0]?.id
+      selectedExtras=selectedExtras.filter(x=>x!==id)
+      if(e.target.checked)selectedExtras.push(id)
+      extra=!!selectedExtras.length;msg=false;checkTechnician();all=false;render('art')
+    }
     if(e.target.name==='endBy'){by=Number(e.target.value);after=false;pop='';all=false;render('limits')}
   }
   host.onclick=e=>{
     const a=e.target.closest('button')?.dataset.c
     if(!a)return
     const from=phase
-    saved='';msg=false
+    saved='';msg=false;error=''
     const n=Number(a.match(/\d+$/)?.[0])
     let preserve=a
     if(a.startsWith('expand')){
@@ -388,7 +403,7 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     if(a.startsWith('ask')){inquiry=n;phase='inquiry';menuScroll=window.scrollY}
     else if(a.startsWith('svc')){
       if(!bookable(catalogue[n]))return
-      if(s!==n){msg=extra;s=n;extra=false;checkTechnician()}
+      if(s!==n){msg=extra;s=n;extra=false;selectedExtras=[];checkTechnician()}
       phase='land';pop='';all=false;showAbout=false
     }
     else if(a.startsWith('size')){people=n;pop='';preserve='people'}
@@ -416,16 +431,30 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
       case 'send':if(proven)send();break
       case 'resend':saved='code';break
       case 'refresh':state='confirmed';saved='approved';break
-      case 'owner':return shared.go('owner','normal')
+      case 'latest': restoreVisit(api.latest);break
+      case 'owner':api.day=day;shared.reviewId=bookingId;return shared.go('owner','normal')
       case 'move':if(phase!=='swap')old={day,start:chosen};phase='move';pop='';all=false;break
-      case 'commitMove':old=null;changed=true;linked=false;phase='receipt';break
+      case 'commitMove':
+        if(booked){
+          const result=api.guestSave({day,at:chosen,moveId:bookingId})
+          if(!result.ok){error=result.error;phase='move';break}
+          restoreVisit(bookingId);api.day=day
+        }
+        old=null;changed=true;phase='receipt';break
       case 'keep':day=old.day;chosen=old.start;old=null;phase='receipt';break
       case 'cancel':phase='cancel';break
-      case 'finalCancel':state='cancelled';if(linked)shared.status=state;phase='receipt';break
+      case 'finalCancel':
+        if(booked){
+          const result=api.guestCancel(bookingId)
+          if(!result.ok){error=result.error;break}
+          restoreVisit(bookingId)
+        }
+        state='cancelled';phase='receipt';break
       case 'new':
         if(state==='declined')blocked={day,time:chosen,who:tech}
         if(original||linked)tech=0
-        phase=first<0?'menu':'land';original=false;linked=false;changed=false;draft='normal';state='held';break
+        phase=first<0?'menu':'land';original=false;linked=false;changed=false;draft='normal';state='held'
+        booked=null;bookingId=null;selectedExtras=[];extra=false;tech=0;s=first;break
       case 'call':prior=phase;phase='call';break
       case 'previous':phase=prior;break
       case 'receipt':phase='receipt';break
@@ -440,7 +469,12 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     if(a==='clearFilter')host.querySelector('[name=filter]')?.focus({preventScroll:true})
   }
   if(resume) {
-    ;({s,day,people,tech,extra,by,after,all,query,category,inquiry,expanded,menuScroll,showAbout,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked,original}=resume)
+    ;({s,day,people,tech,extra,selectedExtras,bookingId,booked,by,after,all,query,category,inquiry,expanded,menuScroll,showAbout,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked,original}=resume)
+    if(bookingId){
+      const fresh=api.find(bookingId)
+      if(fresh&&JSON.stringify(fresh)!==JSON.stringify(booked))restoreVisit(bookingId)
+      else if(!fresh)phase='land'
+    }
   } else if(first<0&&!original)phase='menu'
   else if(['code','taken','already','only','move','unknown','cancel'].includes(scene)) {
     phase=scene
@@ -452,12 +486,12 @@ function customerStudy(host, scene, layout, named, en, shared, resume) {
     }
     if(scene==='move')old={day,start:chosen}
   } else if(scene==='receipt') {
-    phase='receipt';linked=!!shared;state=shared?.status||'held';proven=true
-    tech=lanes.indexOf(cindy)+1
+    if(!restoreVisit(shared?.receipt||api.latest))restoreVisit(api.latest)
+    proven=true
   } else if(['confirmed','held'].includes(scene)) {
     phase='receipt';state=scene;proven=true
   } else if(reference||(layout==='menu'&&!returning&&!pair))phase='menu'
   render()
-  return ()=>({s,day,people,tech,extra,by,after,all,query,category,inquiry,expanded,menuScroll,showAbout,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked,original})
+  return ()=>({s,day,people,tech,extra,selectedExtras,bookingId,booked,by,after,all,query,category,inquiry,expanded,menuScroll,showAbout,pop,phase,msg,saved,chosen,blocked,prior,state,draft,proven,old,changed,linked,original})
 
 }

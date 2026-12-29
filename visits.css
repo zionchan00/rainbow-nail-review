@@ -1,0 +1,101 @@
+/* A single modal lives alongside the calendar. Keep the date, quote and save action
+   visible when a long list of eligible extras needs to scroll. */
+html:has(.vd[open]){overflow:hidden}
+dialog.vd{
+  --g:clamp(1rem,4vw,1.5rem);
+  font:1rem/1.4 var(--serif);font-variant-numeric:tabular-nums;
+  background:var(--paper);color:var(--ink);padding:0;margin:auto;
+  border:1px solid var(--line);border-radius:1.5rem;
+  width:min(34rem,calc(100vw - 2rem));max-width:none;max-height:96vh;max-height:96dvh;
+  box-shadow:0 18px 90px #10092b24;overscroll-behavior:contain;overflow:auto;
+}
+dialog.vd::backdrop{background:#12122068}
+.vd .vd-shell{display:flex;flex-direction:column;max-height:calc(96vh - 2px);max-height:calc(96dvh - 2px)}
+.vd .vd-head,.vd .vd-row,.vd .vd-actions,.vd .vd-summary{
+  display:flex;align-items:center;gap:.5rem
+}
+.vd .vd-head,.vd .vd-summary{justify-content:space-between}
+.vd .vd-head{padding:.75rem var(--g) .55rem;flex:none;border-bottom:1px solid var(--line)}
+.vd h2{font-size:1.42rem;letter-spacing:-.038em;line-height:1.15;font-weight:690}
+.vd h3{font-size:1.03rem;letter-spacing:-.018em;line-height:1.3}
+.vd .vd-body{padding:1.1rem var(--g);overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.vd .vd-body>*+*,.vd .vd-gap{margin-top:1rem}
+.vd .vd-row,.vd .vd-actions,.vd .vd-summary{flex-wrap:wrap}
+.vd .vd-foot{
+  padding:.8rem var(--g) max(.85rem,env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);flex:none;background:var(--paper)
+}
+.vd .vd-foot:empty,.vd .vd-warn:empty,.vd .vd-error:empty,.vd .vd-matches:empty{display:none}
+.vd .vd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.vd .vd-pair.vd-date{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.vd .vd-field{display:grid;align-content:start;gap:.33rem}
+.vd .vd-field>span{font-size:.91rem;font-weight:590}
+.vd .vd-field em{font-style:normal;color:var(--grey);font-weight:420}
+.vd .vd-field input,.vd .vd-field select{
+  background:var(--paper);border:1px solid var(--edge);color:var(--ink);
+  width:100%;font-size:1rem;min-height:48px;border-radius:.78rem;
+  padding:.56rem .7rem;line-height:1.3;letter-spacing:inherit;text-overflow:ellipsis;
+}
+.vd .vd-field input::placeholder{color:var(--grey);opacity:.92}
+.vd .vd-field input:disabled,.vd .vd-field select:disabled{background:var(--bar);opacity:.74}
+.vd .vd-check{display:flex;align-items:center;gap:.65rem;min-height:48px;cursor:pointer;padding-block:.35rem}
+.vd .vd-check input{flex:none;width:1.25rem;height:1.25rem;min-height:0;accent-color:var(--wine);margin:0}
+.vd .vd-check+.vd-check{border-top:1px solid var(--line)}
+.vd .vd-check small{margin-inline-start:auto;text-align:right}
+.vd button{
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  font:600 1rem/1.25 var(--serif);letter-spacing:-.012em;min-height:48px;
+  padding:.6rem .95rem;border-radius:99px;border:1px solid var(--edge);
+  background:var(--paper);color:var(--ink);white-space:normal;
+}
+.vd button.vd-x{padding:0;width:48px;height:48px;flex:none;border:0;background:var(--bar)}
+.vd .vd-actions>button{flex:1 1 auto}
+.vd .vd-actions .vd-primary{flex:2 1 auto}
+.vd button.vd-primary{color:var(--on);background:var(--deep);border-color:var(--deep)}
+.vd button.vd-alt{background:var(--pink);color:var(--wine);border-color:transparent}
+.vd button.vd-danger{color:var(--red);border-color:transparent;background:transparent}
+.vd button.vd-destructive{color:var(--on);background:var(--red);border-color:transparent}
+.vd button:disabled{opacity:.48;cursor:default}
+.vd :is(button,select,input):focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+.vd small,.vd .vd-muted{font-size:.9rem;line-height:1.4;color:var(--grey);font-weight:430}
+.vd .vd-matches{display:grid;gap:.3rem;margin-top:.42rem}
+.vd .vd-matches button,.vd button.vd-repeat{
+  width:100%;justify-content:space-between;text-align:left;padding:.65rem .9rem;
+  border-radius:.86rem;background:var(--bar);border-color:transparent
+}
+.vd button.vd-repeat{margin-top:.45rem;flex-wrap:wrap}
+.vd button.vd-repeat span:last-child{color:var(--wine)}
+.vd .vd-summary b{display:block;letter-spacing:-.023em;font-size:1.05rem}
+.vd .vd-summary strong{font-size:1.15rem;letter-spacing:-.025em}
+.vd .vd-summary+.vd-actions,.vd .vd-warn+.vd-actions,.vd .vd-error:not(:empty)+.vd-actions{margin-top:.75rem}
+.vd .vd-warn,.vd .vd-error{background:var(--amber);color:var(--honey);border-radius:.85rem;padding:.78rem .9rem;font-size:.94rem}
+.vd .vd-error{color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--paper));max-height:7em;overflow:auto}
+.vd .vd-summary+.vd-error:not(:empty){margin-top:.65rem}
+.vd .vd-tag{display:inline-block;color:var(--wine);background:var(--pink);font-size:.88rem;font-weight:600;padding:.31rem .75rem;border-radius:99px}
+.vd .vd-tag.warn{color:var(--honey);background:var(--amber)}
+.vd .vd-tag.good{color:light-dark(#165740,#aefbdd);background:var(--mint)}
+.vd .vd-info{margin:1rem 0}
+.vd .vd-info>div{display:flex;justify-content:space-between;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.vd .vd-info dt{color:var(--grey)}
+.vd .vd-info dd{margin:0;text-align:right;font-weight:580}
+.vd .vd-section{border-top:1px solid var(--line);padding-top:1rem}
+@media(hover:hover){
+ .vd button:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+}
+@media(max-width:35rem){
+ dialog.vd{margin:auto 0 0;width:100%;border:0;border-radius:1.35rem 1.35rem 0 0}
+ .vd .vd-head{padding-block:.55rem}
+ .vd .vd-actions button{padding-inline:.7rem}
+ .vd .vd-field select{padding-inline:.45rem}
+ .vd .vd-pair{gap:.52rem}
+ .vd .vd-body>*+*,.vd .vd-gap{margin-top:.82rem}
+}
+@media(max-width:22rem){
+ .vd .vd-pair.vd-date{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .vd .vd-pair{gap:.4rem}
+ .vd .vd-check{flex-wrap:wrap}
+ .vd .vd-summary b{font-size:.98rem}
+}
+@media(max-height:34rem){
+ .vd .vd-shell{max-height:none}
+}
