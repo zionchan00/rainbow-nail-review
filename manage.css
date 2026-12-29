@@ -1,0 +1,108 @@
+/* Shared preview navigation stays compact while managing a salon. */
+:root:has(.manage) #scenarios{display:none}
+:root:has(.manage) .stage,:root:has(.manage) footer{max-width:1080px}
+:root:has(.manage) .stage{margin-top:1em}
+.manage{color:var(--ink);background:var(--paper);border-radius:inherit;line-height:1.4;padding:0 clamp(1rem,3.2vw,2.25rem) 1.5em;container-type:inline-size}
+.manage button,.manage select,.manage input,.manage textarea{font:inherit;color:inherit;max-width:100%;letter-spacing:inherit}
+.manage button,.manage a{font-weight:580}
+.manage button{border:0;background:transparent;line-height:1.28}
+.manage input:not([type=checkbox],[type=radio]),.manage select,.manage textarea{
+  width:100%;border:1px solid var(--edge);background:var(--paper);border-radius:.8em;padding:.66em .8em;min-height:48px;font-weight:440
+}
+.manage input[type=checkbox],.manage input[type=radio]{accent-color:var(--wine);width:1.2em;height:1.2em;min-height:0;margin:0;flex:none;cursor:pointer}
+.manage textarea{resize:vertical;min-height:6.1em}
+.manage input:focus-visible,.manage textarea:focus-visible,.manage select:focus-visible{outline:2px solid var(--wine);outline-offset:1px}
+.manage :disabled{opacity:.55;cursor:default}
+.manage h1,.manage h2,.manage h3{line-height:1.14;letter-spacing:-.035em}
+.manage h1{font-size:1.5em;margin:.2em 0 1em}
+.manage h2{font-size:1.6em}
+.manage h3{font-size:1.12em}
+.manage .mg-top,.manage .mg-head,.manage .mg-actions,.manage .mg-read,.manage .mg-bottom{display:flex;align-items:center;justify-content:space-between;gap:.75em;flex-wrap:wrap}
+.mg-top{padding-block:.55em;border-bottom:1px solid var(--line);margin-bottom:1.8em}
+.mg-top b{display:none}
+.mg-summary span{display:block}
+.mg-page{scroll-margin-top:1em}
+.mg-form .mg-head{margin-bottom:0}
+.mg-form input,.mg-form textarea,.mg-form select{scroll-margin-bottom:6rem}
+.mg-top span,.mg-summary,.mg-muted,.mg-bottom,.manage small{color:var(--grey);font-size:.9em;font-weight:440}
+.mg-layout{display:grid;grid-template-columns:minmax(13em,26%) minmax(0,1fr);gap:clamp(1.5em,4vw,3.3em)}
+.mg-side{position:sticky;top:1.25em;align-self:start}
+.mg-side nav{display:grid;gap:.28em}
+.mg-side nav a{justify-content:flex-start;padding:.75em .9em;min-height:48px;border-radius:14px}
+.mg-side nav a[aria-current]{color:var(--wine);background:var(--pink)}
+.mg-summary{margin-top:1.4em;padding-top:1em;border-top:1px solid var(--line);line-height:1.55}
+.mg-head{margin-bottom:1.25em}
+.mg-head p{margin-top:.35em}
+.manage :is(.mg-primary,.mg-secondary,.mg-plain){border-radius:3em;padding:.68em 1.1em;min-height:46px;font-size:.96em}
+.manage .mg-primary{background:var(--deep);color:var(--on)}
+.manage .mg-secondary{background:var(--paper);border:1px solid var(--edge)}
+.manage .mg-plain{color:var(--wine);padding-inline:.32em}
+.mg-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(8em,35%);gap:.6em;margin-bottom:.9em}
+.manage .mg-tools :is(input[type=search],select){border-radius:99px}
+.mg-list{display:grid}
+.manage .mg-row{display:flex;width:100%;align-items:center;gap:.7em;text-align:left;padding:1em .2em;min-height:64px;border-bottom:1px solid var(--line)}
+.mg-grow{flex:1}
+.mg-grow b,.mg-grow small{display:block}
+.mg-grow b{font-weight:620}
+.mg-grow small{margin-top:.28em;line-height:1.45}
+.mg-end{text-align:right;font-variant-numeric:tabular-nums;max-width:40%}
+.mg-chevron{color:var(--grey);font-size:1.35em;font-weight:420}
+.mg-chip{display:inline-flex;align-items:center;gap:.25em;background:var(--bar);color:var(--grey);border-radius:99px;font-size:.81em;font-weight:600;padding:.32em .7em}
+.mg-chip.good{background:var(--mint);color:light-dark(#13604c,#abf1db)}
+.mg-chip.warn{background:var(--amber);color:var(--honey)}
+.mg-form{display:grid;gap:1em}
+.mg-field{display:grid;gap:.38em;font-weight:580;align-content:start}
+.manage fieldset{border:0;padding:0;margin:0}
+.manage legend{font-weight:630;margin:0 0 .55em;padding:0}
+.mg-pair{display:grid;gap:.88em;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mg-check{display:flex;align-items:center;gap:.6em;min-height:44px;cursor:pointer}
+.manage .mg-actions{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:.8em 0 max(.8em,env(safe-area-inset-bottom));z-index:1}
+.mg-actions .mg-primary{min-width:8em}
+.mg-note,.mg-error{background:var(--bar);color:var(--grey);font-size:.93em;padding:1em;border-radius:1em;line-height:1.5}
+.mg-error{color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--paper))}
+.mg-error:empty,.mg-toast:empty{display:none}
+.manage .mg-read{margin-bottom:1.2em;padding:.45em .9em;gap:0 .6em}
+.mg-read a,.book a.rn-edit-link{color:var(--wine)}
+.mg-bottom{border-top:1px solid var(--line);padding-top:1em;margin-top:1.5em}
+.mg-bottom small{flex:1 1 15em;font-size:1em}
+.mg-toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--deep);color:var(--on);padding:.8em 1.35em;border-radius:1.2em;max-width:90vw;width:max-content;box-shadow:var(--shadow);z-index:6;pointer-events:none}
+.manage dialog{color:var(--ink);background:var(--paper);padding:1.5em;border:1px solid var(--line);border-radius:22px;margin:auto;width:min(25em,92vw)}
+.manage dialog::backdrop{background:#15152072}
+.manage dialog p{margin:1em 0 1.4em}
+.manage dialog .mg-head{margin:0}
+@media(hover:hover){
+ .manage .mg-row:hover,.mg-side nav a:not([aria-current]):hover,.manage .mg-secondary:hover{background:var(--bg)}
+ .manage .mg-primary:hover{opacity:.86}
+ .manage .mg-plain:hover,.mg-top a:hover{text-decoration:underline}
+}
+@container (max-width:45em){
+ .mg-layout{display:block}
+ .mg-side{position:static;margin-bottom:1.1em}
+ .mg-side nav{grid-template-columns:repeat(2,minmax(0,1fr));background:var(--bar);padding:3px;border-radius:2em}
+ .mg-side nav a{justify-content:center;text-align:center;font-size:.92em;min-height:44px;padding:.48em .45em;line-height:1.2;border-radius:2em}
+ .mg-side nav a[aria-current]{background:var(--deep);color:var(--on)}
+ .mg-side h1,.mg-top span,.mg-summary span+span,.mg-services .mg-summary,.manage:has(.mg-form) .mg-summary{display:none}
+ .mg-top b{display:block;font-size:1.13em;letter-spacing:-.03em}
+ .mg-top{padding-block:.3em;margin-bottom:.62em;border:0}
+ .mg-summary{margin:.7em 0 0;border:0;padding:0;font-size:.9em}
+ .manage h2{font-size:1.35em}
+}
+@container (max-width:28em){
+ .mg-tools{grid-template-columns:1fr minmax(0,43%);gap:.45em}
+ .mg-side nav svg{display:none}
+ .mg-pair{grid-template-columns:minmax(0,1fr)}
+ .manage .mg-row{gap:.47em}
+ .manage .mg-head{gap:.55em}
+ .mg-head:has([data-add-service]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.18em .3em;margin-bottom:.65em}
+ .mg-head:has([data-add-service])>div{display:contents}
+ .mg-head:has([data-add-service]) p{grid-area:2/1/3/-1}
+ .mg-head:has([data-add-service]) h2{font-size:1.2em}
+ .manage .mg-head:has([data-add-service]) button{grid-area:1/2;font-size:.87em;padding-inline:.8em}
+ .mg-head .mg-primary,.mg-head .mg-secondary{font-size:.9em;padding-inline:.86em}
+ .manage .mg-top span{font-size:.82em}
+}
+@container (max-width:19em){
+ .mg-tools{grid-template-columns:1fr}
+ .mg-actions button{flex:1 0 auto}
+ .mg-side nav a{font-size:.84em}
+}

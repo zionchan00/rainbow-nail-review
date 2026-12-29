@@ -1,5 +1,5 @@
 :root{
- color-scheme:light dark;
+ color-scheme:light;
  --paper:light-dark(#fff,#19191c);--bg:light-dark(#fafafa,#202024);--ink:light-dark(#0d0d0d,#fafafa);
  --deep:var(--ink);--on:light-dark(#fff,#111115);--line:light-dark(#e5e5e7,#3e3e45);--edge:light-dark(#d2d2d5,#65656c);
  --grey:light-dark(#585860,#c0bfc9);--bar:light-dark(#f5f5f7,#26262c);
@@ -10,7 +10,7 @@
  --shadow:0 2px 6px #14141a06,0 12px 36px #17123c08;
  --lilac:light-dark(#d5d3ff,#312948);--blush:light-dark(#ffd9f8,#452339);
 }
-html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+html[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;color:var(--ink);background:var(--paper);font:1rem/1.45 var(--serif);-webkit-font-smoothing:antialiased;letter-spacing:-.016em;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 body:lang(zh){letter-spacing:0}
@@ -44,6 +44,7 @@ header{justify-content:space-between;max-width:1500px;padding:.8rem clamp(1rem,3
 .stage{display:grid;grid-template-columns:minmax(0,1.67fr) minmax(17em,1fr);gap:1.5em;align-items:start;grid-template-areas:"device cases"}
 #screen,#scenarios{background:var(--paper);border-radius:1.6rem;border:1px solid light-dark(#1010161c,var(--line));box-shadow:var(--shadow)}
 #screen{grid-area:device;outline:none;scroll-margin-top:.4em}
+.view-loading{padding:2rem;text-align:center;color:var(--grey)}
 #screen>.book,#screen>.salon{border-radius:inherit}
 #scenarios{grid-area:cases;padding:1.25rem 1.3rem;position:sticky;top:1rem}
 .case-row{gap:.5rem}
@@ -287,6 +288,19 @@ footer a{color:var(--ink);text-align:left}
 .salon .s-clock {font-size:1.25em;font-weight:650;letter-spacing:-.04em;white-space:nowrap}
 .salon .s-utilities {display:flex;align-items:center;gap:.75em;flex-wrap:wrap;margin-left:auto}
 .salon .s-utilities button {padding-inline:1em}
+.salon .s-utilities .s-manage{background:var(--deep);color:var(--on);border-color:var(--deep)}
+.salon select.s-more{width:100%;border:1px solid var(--edge);background:var(--paper);color:var(--ink);border-radius:12px;padding:.55em .7em;min-height:48px;margin-top:.6em}
+.salon .s-head:has(.s-manage)>div:first-child{flex:1 1 7em}
+.salon .s-head:has(.s-manage) .s-utilities{gap:.45em}
+@container (max-width:33em){
+  .salon .s-utilities:has(.s-manage) .s-clock{display:none}
+  .salon .s-utilities:has(.s-manage) button{font-size:.91em;padding-inline:.88em}
+  .salon .s-head:has(.s-manage) .s-title{font-size:1.3em}
+}
+@container (max-width:23em){
+  .salon .s-head:has(.s-manage) .s-utilities button{padding-inline:.68em}
+  .salon .s-head:has(.s-manage)>div:first-child{flex-basis:5em}
+}
 .salon .s-title,.salon .s-hero {font-size:1.625em;line-height:1.14;font-weight:700;letter-spacing:-.045em}
 .salon .s-hero {font-size:3.25em;padding:.15em 0}
 .salon .s-label {font-size:.75em;text-transform:uppercase;letter-spacing:.085em;font-weight:720}
@@ -390,8 +404,11 @@ footer a{color:var(--ink);text-align:left}
 .salon .cal-bar .cal-expand[aria-pressed=true]{color:var(--on);background:var(--deep);box-shadow:none}
 .salon .cal-bar .cal-staff{max-width:10em}
 .salon .cal-scroll{overflow:auto;height:clamp(410px,calc(100dvh - 288px),740px);border:1px solid var(--line);border-radius:14px;position:relative;isolation:isolate;scroll-padding:4.6em 0 0 var(--gutter);overscroll-behavior-x:contain}
-.salon .cal-grid{position:relative;min-width:calc(var(--gutter) + 10 * var(--lane))}
-.salon .cal-head,.salon .cal-body{display:grid;grid-template-columns:var(--gutter) repeat(10,minmax(var(--lane),1fr));position:relative}
+.salon .cal-grid{position:relative;min-width:calc(var(--gutter) + var(--columns) * var(--lane))}
+.salon .cal-head,.salon .cal-body{display:grid;grid-template-columns:var(--gutter) repeat(var(--columns),minmax(var(--lane),1fr));position:relative}
+.salon .cal-off{position:absolute;inset-inline:0;background:repeating-linear-gradient(-45deg,var(--bar) 0 5px,var(--line) 5px 6px);opacity:.8;pointer-events:none}
+.salon .cal-head span,.salon .cal-head small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.salon .cal-head small{font-size:.8em;line-height:1.15;margin:0}
 .salon .cal-head{position:sticky;top:0;z-index:4;background:var(--paper);box-shadow:0 1px var(--line)}
 .salon .cal-head>div{font-weight:600;padding:.5em .2em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;border-left:1px solid var(--line);font-size:.9em}
 .salon .cal-head>div:first-child{border:0}
@@ -586,3 +603,9 @@ footer a{color:var(--ink);text-align:left}
  .book .rn-meta{flex-wrap:wrap}
  .book .brand:has(.rn-browse) b:before{display:none!important}
 }
+@media(min-width:48em) and (max-width:67em){
+  :root:has(.s-workspace) .s-utilities:has(.s-manage) .s-clock{display:none}
+  :root:has(.s-workspace) .s-utilities:has(.s-manage) button{padding-inline:.7em}
+  :root:has(.s-workspace) .s-head:has(.s-manage)>div:first-child{flex:0 1 28%}
+}
+.salon .cal-scroll{scroll-padding-top:5.8em}

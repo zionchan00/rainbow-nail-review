@@ -1,75 +1,53 @@
-function staffServices(en) {
-  // The same five services drive the walk-in choices, the sample schedule and its details.
-  const ids=['mani','pedi','shellac-mani','acrylic-refill',null,'acrylic-full']
-  return ids.map(id=>{
-    if(!id)return null // technician break
-    const item=RN_MENU.find(service=>service.id===id)
-    const price=item.price==null?(en?'Ask salon':'请咨询门店')
-      :item.from?(en?`From $${item.price}`:`$${item.price} 起`):`$${item.price}`
-    return {name:en?item.en:item.zh,min:item.min,price}
-  })
-}
-
-function staffSchedule(services,decision,walkIn,en) {
-  // Each entry is [start in minutes, guest, service index, break length]. A service
-  // takes its duration from the menu so the owner list and tablet always agree.
-  const rows={
-    Cindy:[[690,'Mina',2],[780,'Lea',1],[930,'Jo',3],[1110,'May',1]],
-    Emma:[[600,'Gia',1],[690,'Jill',1],[735,'Kay',2],[870,'Jade',0],[900,'Mia',1],[1005,'Ana',5]],
-    Daisy:[[600,'Ela',0],[720,'Rose',5],[780,'',4,30],[825,'Bea',1],[900,'Sophie',2],[1035,'Amy',3]],
-    Gina:[[660,'Lin',3],[735,'Eve',1],[810,'Jean',2],[975,'Alix',1],[1080,'Kay',5]],
-    Bella:[[600,'Sami',2],[750,'Jo',1],[825,'Jean',2],[915,'June',5],[975,'Linh',1],[1050,'Sue',0]],
-    Fiona:[[600,'Lia',1],[630,'',4,35],[780,'Nia',1],[915,'Yun',3],[1050,'Ava',2]],
-    Anna:[[615,'Lee',5],[780,'Kai',3],[870,'Elle',1],[990,'Lia',2]],
-    Holly:[[705,'Mia',1],[780,'Ada',1],[885,'Ivy',0],[960,'Tea',1],[1080,'Yuna',1]],
-    Kim:[[600,'Fran',3],[720,'Abi',0],[795,'Zoe',2],[975,'Lucy',1],[1035,'Lea',5]],
-    Mei:[[630,'Cleo',2],[825,'Ivy',1],[930,'Emma',5],[1035,'Mel',3]]
-  }
-  if(decision==='held'||decision==='confirmed')rows.Cindy.unshift([645,'Chloe',0])
-  if(walkIn)rows[walkIn.tech].push([641,en?'Walk-in':'散客',walkIn.service])
-  return Object.entries(rows).map(([name,visits])=>({
-    name,
-    visits:visits.sort((a,b)=>a[0]-b[0]).map(([at,guest,svc,breakLength])=>({
-      at,guest,svc,len:services[svc]?.min??breakLength,pending:guest==='Chloe'&&decision==='held'
-    }))
-  }))
-}
-
 function dayCalendar(en,decision,walkIn,view,viewSwitch='') {
   const t=(a,b)=>en?a:b
   const clock=n=>(en?(Math.floor(n/60)%12||12):Math.floor(n/60))+':'+String(n%60).padStart(2,'0')
   const full=n=>clock(n)+(en?(n>=720?' pm':' am'):'')
   const menu=staffServices(en)
-  const lanes=staffSchedule(menu,decision,walkIn,en)
+  const lanes=staffSchedule(menu,decision,walkIn,en).filter(p=>p.shifts[0]||p.visits.length)
+  const esc=rnEscape
+  const walkService=walkIn?.item?staffServices(en,[walkIn.item]).find(Boolean):menu[walkIn?.service]
   const names=lanes.map(lane=>lane.name)
   const service=[
     t('Manicure','普通修手'),t('Pedicure','普通修脚'),t('Shellac','甲油胶'),t('Acrylic refill','水晶甲补甲'),
     t('Break','休息'),t('Full set','水晶甲全套')
   ]
   const y=m=>`calc(var(--hr) * ${(m-600)/60})`
-  const item=(who,{at,len,guest,svc,pending})=>{
-    const label=guest||service[svc], until=at+len
+  const item=(who,{at,len,guest,svc,pending,walkIn:isWalk})=>{
+    const desc=isWalk?walkService.name:service[svc]
+    const label=guest||desc, until=at+len
     const state=svc===4?service[svc]:pending?t('Held','待确认'):t('Confirmed','已确认')
     const time=`${full(at)} – ${full(until)}`
-    const blurb=[label,service[svc],who,time,state].join(' · ')
-    return `<button class="cal-event shade-${pending?'hold':svc}" type="button" style="top:${y(at)};height:calc(var(--hr) * ${len/60} - 2px)" aria-label="${blurb}" title="${blurb}" data-visit="${label}" data-service="${service[svc]}" data-index="${svc}" data-when="${time}" data-who="${who}" data-state="${state}" data-hold="${!!pending}" data-offline="${view==='offline'}">
-      <b>${label}</b><span>${clock(at)}${pending?t(' · Held',' 待批'):''}</span>${len>=30&&svc!==4?`<span>${service[svc]}</span>`:''}</button>`
+    const blurb=esc([label,desc,who,time,state].join(' · '))
+    const color=pending?'hold':svc<6?svc:[0,1,2,3,5][svc%5]
+    return `<button class="cal-event shade-${color}" type="button" style="top:${y(at)};height:calc(var(--hr) * ${len/60} - 2px)" aria-label="${blurb}" title="${blurb}" data-visit="${esc(label)}" data-service="${esc(desc)}" data-index="${svc}" data-when="${time}" data-who="${esc(who)}" data-state="${state}" data-hold="${!!pending}" data-offline="${view==='offline'}" ${isWalk?`data-price="${esc(walkService.price)}" data-min="${len}"`:''}>
+      <b>${esc(label)}</b><span>${clock(at)}${pending?t(' · Held',' 待批'):''}</span>${len>=30&&svc!==4?`<span>${esc(desc)}</span>`:''}</button>`
   }
   const hours=Array.from({length:18},(_,i)=>`<span style="top:${y(600+i*30)}">${i%2?clock(600+i*30):full(600+i*30)}</span>`).join('')
-  const head=names.map((n,i)=>`<div role="columnheader"><i class="shade-${[2,0,1,3,5][i%5]}" aria-hidden="true">${n[0]}</i>${n}</div>`).join('')
-  const cols=names.map((n,i)=>`<div role="cell" aria-label="${n}" class="cal-lane">${lanes[i].visits.map(o=>item(n,o)).join('')}</div>`).join('')
+  const short=n=>clock(n).replace(/:00$/,'')+(en?(n>=720?'p':'a'):'')
+  const head=lanes.map((lane,i)=>{
+    const name=esc(lane.name), shift=lane.shifts[0]
+    const hours=shift?short(shift.start)+'–'+short(shift.end):t('Off','休息')
+    const label=rnHere(lane)?t('Present','在店'):shift?.start>RN_NOW?t('Later','稍后'):t('Away','未到店')
+    return `<div role="columnheader" title="${name} · ${hours} · ${label}"><i class="shade-${[2,0,1,3,5][i%5]}" aria-hidden="true">${esc([...lane.name][0])}</i><span>${name}</span><small>${rnHere(lane)||shift?.start>RN_NOW?hours:label}</small></div>`
+  }).join('')
+  const shade=(from,to)=>to>from?`<div class="cal-off" style="top:${y(from)};height:calc(var(--hr) * ${(to-from)/60})"></div>`:''
+  const cols=lanes.map(lane=>{
+    const shift=lane.shifts[0]
+    const closed=shift&&(rnHere(lane)||shift.start>RN_NOW)?shade(600,shift.start)+shade(shift.end,1140):shade(600,1140)
+    return `<div role="cell" aria-label="${esc(lane.name)}" class="cal-lane">${closed}${lane.visits.map(o=>item(lane.name,o)).join('')}</div>`
+  }).join('')
   const expand=t('Expand calendar','展开日历')
   return `<section class="cal" lang="${t('en','zh-Hans')}" aria-label="${viewSwitch?t('Owner calendar','店主日历'):t('Front desk calendar','前台日历')}">
     <div class="cal-bar">
       ${viewSwitch||`<h2>${t('Day calendar','日历')}</h2>`}
-      <select class="cal-staff" aria-label="${t('Jump to technician','跳到美甲师')}"><option value="">${t('Team (10)','技师（10）')}</option>${names.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select>
+      <select class="cal-staff" aria-label="${t('Jump to technician','跳到美甲师')}"><option value="">${t(`Team (${names.length})`,`技师（${names.length}）`)}</option>${names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select>
       <button class="cal-now" type="button">${t('Now','现在')}</button>
       <button class="cal-expand" type="button" aria-label="${expand}" aria-pressed="false" title="${expand}">
         <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
       </button>
     </div>
     <div class="cal-scroll" tabindex="0" role="region" aria-label="${t('Daily schedule, scroll for later times and more team members','全店日程，上下滑动看时段，左右滑动看技师')}">
-      <div role="table" class="cal-grid" aria-label="${t('Schedule for Monday, December 7','12 月 7 日周一的日程')}">
+      <div role="table" class="cal-grid" style="--columns:${Math.max(1,names.length)}" aria-label="${t('Schedule for Monday, December 7','12 月 7 日周一的日程')}">
         <div role="row" class="cal-head"><div role="columnheader" class="cal-corner">${t('Mon','周一')}<br>${t('Dec 7','12/7')}</div>${head}</div>
         <div role="row" class="cal-body">
           <div role="rowheader" class="cal-axis">${hours}<b style="top:${y(641)}">${clock(641)}</b></div>
@@ -132,10 +110,10 @@ function attachCalendar(root) {
     const button=e.target.closest('.cal-event')
     if(!button)return
     const d=button.dataset
-    const service=staffServices(cal.lang==='en')[d.index]
+    const service=d.price?{name:d.service,min:d.min,price:d.price}:staffServices(cal.lang==='en',RN_ORIGINAL_MENU)[d.index]
     const actionable=d.hold==='true'&&d.offline!=='true'
     dialog.innerHTML=`<div class="cal-status">${d.state}</div><h2 id="appointment-name">${d.visit}</h2>
-      <p><b>${d.when}</b></p><p>${service ? service.name+' · ' : ''}${d.who}</p>
+      <p><b>${d.when}</b></p><p>${service ? rnEscape(service.name)+' · ' : ''}${rnEscape(d.who)}</p>
       ${service?`<p>${service.min}${tr(' min',' 分钟')} · <b>${service.price}</b></p>`:''}
       ${d.offline==='true'?`<p>${tr('Offline · Last updated at 10:37 am','已离线 · 上次更新 10:37')}</p>`:''}
       ${actionable?`<button class="s-main cal-review">${tr('Review request','查看预约申请')}</button>`:''}
@@ -168,13 +146,16 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
   let scheduleView = linked?.ownerView || 'calendar';
   let block = 0, breakChoice = 0, saved = false, reviewing = false;
   const missed = new Set();
-  const now = 641;
+  const now = RN_NOW;
   const fmt = n => `${en ? Math.floor(n/60)%12 || 12 : Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
   const clock = n => fmt(n) + t(n>=720 ? ' pm' : ' am','');
   const span = (start,end) => `${start<720 && end>=720 ? clock(start) : fmt(start)}–${clock(end)}`;
   const minutes = n => t(`${n} min`,`${n} 分钟`);
   const menu = staffServices(en);
-  const [manicure,pedicure,shellac,refill] = menu;
+  const [manicure,pedicure,shellac,refill] = staffServices(en,RN_ORIGINAL_MENU);
+  const techName=id=>rnEscape(RN_TEAM.find(p=>p.id===id)?.name||id);
+  const eligible=menu.map((item,i)=>item?.available?i:-1).filter(i=>i>=0);
+  if(view==='walk'&&!eligible.includes(chosen))chosen=eligible[0]??-1;
   const chloeTime = span(645,645+manicure.min);
   const shortNames = [t('Manicure','普通修手'),t('Pedicure','普通修脚'),t('Shellac mani','甲油胶修手')];
   const endRows = [
@@ -191,31 +172,39 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
   const controls = content => `<div class="s-actions">${content}</div>`;
   const back = btn(t('‹ Back to today','‹ 返回今天'),'home','s-flat');
   const top = () => {
-    const heading = tech ? 'Cindy' : desk ? t('Markham · Front desk','万锦店 · 前台') : t('Markham','万锦店');
+    const heading = tech ? techName('Cindy') : desk ? t('Front desk','前台') : t('Markham','万锦店');
     const date = view==='offline' ? t('Offline · Last updated 10:37 am','已离线 · 上次更新 10:37') : t('Today · Mon, Dec 7','今天 · 12 月 7 日 周一');
     const lock = desk && !['locked','loading','walk'].includes(view) ? btn(t('Lock screen','锁屏'),'lock') : '';
-    return `<div class="s-head"><div>${title(heading)}${hint(date)}</div><div class="s-utilities">${role==='owner'&&view==='normal'&&linked?.go?btn(t('Prices','价目表'),'menu','s-prices'):''}<div class="s-clock">${clock(view==='close' ? 1170 : now)}</div>${lock}</div></div>`;
+    const manage = !tech&&linked?.go&&view==='normal';
+    const count=RN_TEAM.filter(rnHere).length;
+    const when=manage?t('Mon, Dec 7','12 月 7 日 周一')+` · <span style="white-space:nowrap">${t(`${count} here`,`${count} 人在店`)}</span>`:date;
+    return `<div class="s-head"><div>${title(heading)}${hint(when)}</div><div class="s-utilities">
+      ${manage&&owner?btn(t('Prices','价目表'),'menu','s-prices'):''}
+      ${manage?btn(t('Manage','管理'),'manage','s-manage'):''}
+      <div class="s-clock">${clock(view==='close' ? 1170 : now)}</div>${lock}</div></div>`;
   };
 
   function team(){
-    return staffSchedule(menu,decision,walkIn,en).map(({name,visits})=>{
-      const active = visits.find(v=>v.at<=now && v.at+v.len>now);
-      const next = visits.find(v=>v.at>now);
+    return staffSchedule(menu,decision,walkIn,en).filter(p=>p.shifts[0]||p.visits.length).map(p=>{
+      const active = p.visits.find(v=>v.at<=now && v.at+v.len>now);
+      const next = p.visits.find(v=>v.at>now);
+      const shift=p.shifts[0];
       return {
-        name, until:active ? active.at+active.len : 0,
-        next:next.at, who:next.guest, pending:next.pending,
-        doesShellac:name!=='Holly', current:active?.svc===4 ? t('Break','休息') : active?.guest
+        ...p,name:rnEscape(p.name),until:active ? active.at+active.len : 0,
+        next:next?.at??shift?.end??now,who:next?.guest,pending:next?.pending,
+        here:rnHere(p),away:shift?.start>now?t('Starts '+clock(shift.start),clock(shift.start)+' 上班'):t('Away','未到店'),
+        current:active?.svc===4 ? t('Break','休息') : active?.guest
       };
     });
   }
   function board(){
     const rows = team().map(p=>{
       const gap = p.next-now;
-      const next = `${fmt(p.next)} · ${p.who}${p.pending ? t(' · Held',' · 待确认') : ''}`;
-      const current = desk || p.name==='Fiona' ? p.current : t('Busy','忙');
+      const next = !p.who?t('No more visits','无后续预约'):`${fmt(p.next)} · ${p.who}${p.pending ? t(' · Held',' · 待确认') : ''}`;
+      const current = desk || p.id==='Fiona' ? p.current : t('Busy','忙');
       const occupied = `${current}${t(' to ','至 ')}${fmt(p.until)}`;
-      const state = view==='offline' ? t('Check desk','请问前台') : p.until ? occupied : t(`${gap} min free`,`空闲 ${gap} 分钟`);
-      return `<div class="s-row" role="row"><b role="rowheader">${p.name}</b><span role="cell" class="${view!=='offline'&&!p.until&&gap>=manicure.min ? 's-free':''}">${state}</span><span role="cell" class="${p.pending ? 's-flag' : ''}">${next}</span></div>`;
+      const state = view==='offline' ? t('Check desk','请问前台') : !p.here ? p.away : p.until ? occupied : t(`${gap} min free`,`空闲 ${gap} 分钟`);
+      return `<div class="s-row" role="row"><b role="rowheader">${p.name}</b><span role="cell" class="${view!=='offline'&&p.here&&!p.until&&gap>0 ? 's-free':''}">${state}</span><span role="cell" class="${p.pending ? 's-flag' : ''}">${next}</span></div>`;
     }).join('');
     return `<div class="s-board" role="table" aria-label="${t('Team schedule','技师日程')}"><div class="s-row s-label" role="row"><span role="columnheader">${t('Team','技师')}</span><span role="columnheader">${t('Now','现在')}</span><span role="columnheader">${t('Next','下一位')}</span></div>${rows}</div>`;
   }
@@ -259,7 +248,7 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     const actionRow = controls(btn(t('Approve','确认'),'approve','s-main') + btn(t('Call','打电话'),'call') + btn(t('Decline','拒绝'),'decline','s-red'));
     const content = tag(t('New request · Starts in 4 min','新预约 · 4 分钟后开始'))+
       `<div class="s-big">${chloeTime}</div><b>Chloe · ${manicure.name} · ${manicure.price}</b>
-      <div class="s-meta">${t('Today · 1 guest with Cindy','今天 · 1 人 · 技师 Cindy')}${desk ? ' · •••• 0142' : ''}</div>`;
+      <div class="s-meta">${t('Today · 1 guest with ','今天 · 1 人 · 技师 ')+techName('Cindy')}${desk ? ' · •••• 0142' : ''}</div>`;
     const cancel = btn(t('Go back','返回'),'cancel');
     let footer = actionRow;
     if(prompt==='decline') footer = `<div class="s-cue">${t('Decline Chloe’s request and release this time?','拒绝 Chloe 的预约并空出这个时段吗？')}</div>${controls(cancel + btn(t('Yes, decline','确定拒绝'),'release','s-red'))}`;
@@ -270,24 +259,36 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
   }
 
   function servicePicker(){
-    const cards = shortNames.map((label,i) => btn(`${label}<small>${minutes(menu[i].min)} · ${menu[i].price}</small>`,'service'+i,'s-service',i===chosen));
-    return `<div class="s-picker"><div class="s-sub">${t('Fit a walk-in now','现在接散客')}</div>${controls(cards.join(''))}</div>`;
+    const cards = eligible.filter(i=>i<3).map(i=>{
+      const label=menu[i].name===[manicure,pedicure,shellac][i].name?shortNames[i]:rnEscape(menu[i].name);
+      return btn(`${label}<small>${minutes(menu[i].min)} · ${menu[i].price}</small>`,'service'+i,'s-service',i===chosen);
+    });
+    const more=eligible.filter(i=>i>=3);
+    const label=t('More services','更多服务');
+    const options=more.map(i=>`<option value="${i}" ${chosen===i?'selected':''}>${rnEscape(menu[i].name)} · ${minutes(menu[i].min)} · ${menu[i].price}</option>`).join('');
+    return `<div class="s-picker"><div class="s-sub">${t('Fit a walk-in now','现在接散客')}</div>${controls(cards.join(''))}
+      ${options?`<select class="s-more" aria-label="${label}"><option value="">${label}</option>${options}</select>`:''}</div>`;
+  }
+  function skilled(p){
+    return !p.skills||p.skills.includes(menu[chosen].id);
   }
   function fits(p){
-    return !p.until && p.next - now >= menu[chosen].min && (chosen!==2 || p.doesShellac);
+    return p.here&&!p.until&&p.next-now>=menu[chosen].min&&skilled(p);
   }
   function walk(){
+    if(!menu[chosen]?.available)return back+hint(t('No timed services available.','没有可预约的计时服务。'));
     const {name,min:len,price} = menu[chosen];
     const staff = team(), fit = staff.filter(fits);
     const reason = p=>{
-      if(chosen===2 && !p.doesShellac) return t('Service unavailable','不做此项目');
-      if(p.until) return p.name==='Fiona' ? t(`On break to ${fmt(p.until)}`,`休息至 ${fmt(p.until)}`) : t(`Busy until ${fmt(p.until)}`,`忙至 ${fmt(p.until)}`);
+      if(!p.here)return p.away;
+      if(!skilled(p)) return t('Service unavailable','不做此项目');
+      if(p.until) return p.id==='Fiona' ? t(`On break to ${fmt(p.until)}`,`休息至 ${fmt(p.until)}`) : t(`Busy until ${fmt(p.until)}`,`忙至 ${fmt(p.until)}`);
       return t(`${p.next-now} min free`,`空闲 ${p.next-now} 分钟`);
     };
     const count = t(`${fit.length} available now`,`${fit.length} 位技师现在可接待`);
     return back+servicePicker()+`<div class="s-panel s-ok">${tag(count)}<div class="s-big">${span(now,now+len)}</div>
-      <div>${name} · ${minutes(len)} · ${price}</div>
-      ${fit.map((p,i)=>btn(t(`Book with ${p.name}`,`安排给 ${p.name}`),'book'+p.name,i?'':'s-main')).join('')}</div>` +
+      <div>${rnEscape(name)} · ${minutes(len)} · ${price}</div>
+      ${fit.map((p,i)=>btn(t(`Book with ${p.name}`,`安排给 ${p.name}`),'book'+p.id,i?'':'s-main')).join('')}</div>` +
       hint(fit.length ? t('Tap a name above to save a walk-in without a guest name.','点选上方技师即可登记散客，无需客人姓名。') : t('No one has enough time for this service right now.','现在没有技师能接这项服务。')) +
       `<div class="s-sub">${t('Other technicians','其他技师')}</div>`+
       staff.filter(p=>!fits(p)).map(p=>`<div class="s-pair"><b>${p.name}</b><span>${reason(p)}</span></div>`).join('');
@@ -307,7 +308,7 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     }
     const rows = endRows.map(([when,name,person],i)=>{
       const badge = missed.has(i) ? t('× Missed','× 未到') : t('✓ Attended','✓ 已到');
-      return btn(`<span>${clock(when)}</span><span><b>${name}</b><small>${person}</small></span><span>${badge}</span>`, 'miss'+i,'s-attend',missed.has(i));
+      return btn(`<span>${clock(when)}</span><span><b>${name}</b><small>${techName(person)}</small></span><span>${badge}</span>`, 'miss'+i,'s-attend',missed.has(i));
     });
     return title(t('Close the day','日结')) + hint(t('34 recorded · 6 left · 0 pending','已记录 34 笔 · 还剩 6 笔 · 无待确认预约')) +
       `<div class="s-sub">${t('Tap only the no-shows','只需点选没来的客人')}</div>` + rows.join('') +
@@ -340,7 +341,7 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     return first+pending+`<div class="s-sub">${t('Later today','今天接下来')}</div>`+
       (chloeFirst ? later(690,'Mina',shellac.name) : '')+
       later(780,'Lea',pedicure.name)+later(930,'Jo',refill.name)+later(1110,'May',pedicure.name)+
-      hint(t('Shift ends at 7 pm','19:00 下班'))+(offline ? '' : breaks());
+      hint(t('Shift ends at ','下班时间 ')+clock(RN_TEAM.find(p=>p.id==='Cindy').shifts[0]?.end??1140))+(offline ? '' : breaks());
   }
   function body(){
     if(view==='loading') return `<div role="status" class="s-quiet">${title(t('Updating today…','正在更新今日日程…'))}${hint(t('Checking appointments and changes.','正在核对预约和变动。'))}<div class="s-skeleton"></div>${btn(t('Simulate update','模拟更新完成'),'home')}</div>`;
@@ -351,9 +352,10 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     const warning = offline ? held(`<b>${t('Offline · Read only','已离线 · 仅可查看')}</b><div>${t('Times may have changed. Check with the desk.','时间可能有变，请与前台核对。')}</div>`+btn(t('Simulate reconnect','模拟重新连接'),'home')) : '';
     if(tech) return warning+personal();
     const panel = offline ? warning : request();
-    const status = walkIn ? flash(t('Walk-in saved · ','已登记散客 · ')+walkIn.tech,menu[walkIn.service].name+' · '+menu[walkIn.service].price+' · '+span(now,now+menu[walkIn.service].min)) : offline ? '' : servicePicker();
+    const bookedWalk=walkIn?.item?staffServices(en,[walkIn.item]).find(Boolean):menu[walkIn?.service];
+    const status = bookedWalk ? flash(t('Walk-in saved · ','已登记散客 · ')+techName(walkIn.tech),rnEscape(bookedWalk.name)+' · '+bookedWalk.price+' · '+span(now,now+bookedWalk.min)) : offline ? '' : servicePicker();
     const tasks = owner && !offline ? `<nav class="s-owner-tasks" aria-label="${t('Salon tasks','店务')}">
-      <a href="#owner/shift">${t('Shift change','调整班次')} <span aria-hidden="true">›</span></a>
+      <a href="#owner/manage/team">${t('Team & shifts','团队与班次')} <span aria-hidden="true">›</span></a>
       <a href="#owner/close">${t('Close the day','收工核对')} <span aria-hidden="true">›</span></a>
     </nav>` : '';
     const dock = `<div class="s-dock">${panel}${status}${tasks}</div>`;
@@ -375,6 +377,14 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
       target.focus({preventScroll:true});
     }
   }
+  root.onchange = event=>{
+    if(event.target.matches('.s-more')&&event.target.value!==''){
+      chosen=Number(event.target.value);
+      view='walk';prompt='';voice='';
+      render('screen');
+      window.scrollTo(0,0);
+    }
+  };
   root.onclick = event=>{
     const action = event.target.closest('button')?.dataset.s;
     if(!action) return;
@@ -384,9 +394,9 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
       if(view==='walk') focus=action;
       view='walk';
     }else if(action.startsWith('book')){
-      const person = team().find(p=>p.name===action.slice(4));
+      const person = team().find(p=>p.id===action.slice(4));
       if(!person || !fits(person)) return;
-      walkIn = {tech:person.name,service:chosen};
+      walkIn = {tech:person.id,service:chosen,item:{...RN_MENU.find(item=>item.id===menu[chosen].id)}};
       if(linked) linked.walkIn=walkIn;
       view='normal';
     }else if(action.startsWith('miss')){
@@ -411,6 +421,7 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
         if(linked) linked.status=decision;
         break;
       case 'menu': linked.go('owner','menu'); return;
+      case 'manage': linked.go(role,'manage'); return;
       case 'receipt': linked.go('customer','receipt'); return;
       case 'decline': case 'call': case 'remove': prompt=action; focus='cancel'; break;
       case 'called': prompt=action; break;
@@ -439,18 +450,13 @@ function staffStudy(host, role, scene, en=false, shared, resume) {
     if(resume.calendar) root._calPosition={...resume.calendar};
     if(!linked) decision=resume.decision;
     endRows.forEach((_,i)=>{ if(resume.missed.includes(i)) missed.add(i); });
-    if(resume.walkIn){
-      const person=team().find(p=>p.name===resume.walkIn.tech);
-      const service=resume.walkIn.service;
-      if(person && [0,1,2].includes(service))
-        walkIn={tech:person.name,service};
-    }
+    if(!linked&&resume.walkIn)walkIn=resume.walkIn;
   }
   render();
   return ()=>({role,scene,view,unlockedView,prompt,voice,decision,chosen,block,
     breakChoice,saved,reviewing,missed:[...missed],scheduleView,
     calendar:root._calPosition && {...root._calPosition},
-    walkIn:walkIn ? {tech:walkIn.tech,service:walkIn.service} : null});
+    walkIn});
 }
 
 function shiftStudy(host, en=false, resume){

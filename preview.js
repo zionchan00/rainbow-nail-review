@@ -24,10 +24,23 @@ function startPreview(){
   let zoom=prefs.large??previous.large??false
   const t=(english,chinese)=>en?english:chinese
   const lang=()=>en?'en':'zh'
-  const theme=()=>doc.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')
-  if(prefs.theme==='dark'||prefs.theme==='light')doc.dataset.theme=prefs.theme
-  let role,scene,snapshot,ownerBeforePrices
+  doc.dataset.theme=prefs.theme==='dark'?'dark':'light'
+  const theme=()=>doc.dataset.theme
+  let role,scene,snapshot,beforeSettings
   const shared={status:'held',walkIn:null,ownerView:'calendar',go}
+  // Customers only need the schedule data, not the staff and management interfaces.
+  const scripts=new Map()
+  function loadView(file){
+    if(!scripts.has(file))scripts.set(file,new Promise((resolve,reject)=>{
+      const script=document.createElement('script')
+      script.src=file+'.js?v=manage1'
+      script.onload=resolve
+      script.onerror=()=>{scripts.delete(file);script.remove();reject()}
+      document.head.append(script)
+    }))
+    return scripts.get(file)
+  }
+  let generation=0
   const roles={customer:['Customer','顾客'],owner:['Owner','店主'],desk:['Front desk','前台'],tech:['Technician','美甲师']}
   const titles={customer:['Book your visit','预约美甲'],owner:['Your salon today','今日店务'],desk:['Front desk calendar','前台日历'],tech:['Your shift','我的班次']}
   const common={loading:['Loading','加载中'],empty:['No requests','没有待处理的申请'],offline:['Offline','网络中断']}
@@ -40,11 +53,11 @@ function startPreview(){
       confirmed:['Confirmed visit','已确认的预约'],move:['Reschedule','更改预约时间'],cancel:['Late cancellation','临时取消'],
       receipt:['Chloe’s request','Chloe 的申请']
     },
-    owner:{normal:['Today’s schedule','今日日程'],menu:['Services & prices','服务与价格'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change','调整班次'],...common},
-    desk:{normal:['Day calendar','日历'],listen:['Voice commands','语音指令'],undo:['Undo approval','撤回确认'],locked:['Locked screen','锁屏'],...common},
+    owner:{normal:['Today’s schedule','今日日程'],manage:['Manage salon','管理门店'],menu:['Services & prices','服务与价格'],walk:['Fit a walk-in','接待散客'],close:['Close the day','收工核对'],shift:['Shift change example','调班示例'],...common},
+    desk:{normal:['Day calendar','日历'],manage:['Manage salon','管理门店'],listen:['Voice commands','语音指令'],undo:['Undo approval','撤回确认'],locked:['Locked screen','锁屏'],...common},
     tech:{normal:['My schedule','我的日程'],...common,empty:['No visits today','今天没有预约']}
   }
-  const suggestions={customer:['menu','return','pair','move','taken','receipt'],owner:['menu','walk','shift','close','normal'],desk:[],tech:['offline','empty','normal']}
+  const suggestions={customer:['menu','return','pair','move','taken','receipt'],owner:['manage','normal','menu','walk','shift','close'],desk:[],tech:['offline','empty','normal']}
   const help={
     menu:['Compare prices per guest. Open Details to see what’s included. The salon can confirm timing by phone for services without a duration.','这里显示每人价格。点击详情查看服务内容。未列时长的项目，请致电门店确认。'],
     customer:['Try the 10:45 am manicure to follow Chloe’s request from booking to approval.','选择上午 10:45 的普通修手，跟着 Chloe 体验预约和店主审批。'],
@@ -71,24 +84,25 @@ function startPreview(){
     $('theme').innerHTML=icon('theme')+(theme()==='dark'?t('Light mode','浅色模式'):t('Dark mode','深色模式'))
   }
   function draw(resume){
+    const current=++generation
     const desk=role==='desk'
     doc.lang=en?'en':'zh-Hans'
     doc.dataset.role=role
-    document.title=t(...titles[role])+' · Rainbow Nail '+t('Preview','体验版')
+    document.title=t(...(scene==='manage'?choices[role].manage:titles[role]))+' · Rainbow Nail '+t('Preview','体验版')
     $('title').textContent=t(...titles[role])
-    document.querySelector('.logo').href='index.html?lang='+lang()
+    document.querySelector('.logo').href='index.html?v=manage1&lang='+lang()
     $('lang').innerHTML=icon('globe')+t('中文','English')
     $('lang').lang=en?'zh-Hans':'en'
     $('guide').textContent=t('Walkthrough & feedback','讲解与反馈')
     $('feedback').innerHTML=icon('guide')+$('guide').textContent
     $('more').textContent=t('Walkthrough & feedback','讲解与反馈')+' ↗'
-    for(const id of ['guide','more','feedback'])$(id).href='practice.html?v=menu1&lang='+lang()
+    for(const id of ['guide','more','feedback'])$(id).href='practice.html?v=manage1&lang='+lang()
     $('menu-title').textContent=t('Preview settings','体验版设置')
     $('menu').innerHTML=`<span>${t('Menu','菜单')}</span>`+icon('menu')
     $('menu').setAttribute('aria-label',t('Menu','菜单'))
     $('close').innerHTML=icon('close')
     $('close').setAttribute('aria-label',t('Close','关闭'))
-    $('privacy').textContent=t('Sample visits only. Nothing is booked, called or sent. The walkthrough saves feedback in this browser.','所有预约均为演示，不会真的预约、拨号或发短信。讲解页的反馈保存在当前浏览器中。')
+    $('privacy').textContent=t('Sample visits only. Nothing is booked, called or sent. Salon edits and feedback are saved in this browser only.','所有预约均为演示，不会真的预约、拨号或发短信。门店更改和反馈仅保存在当前浏览器中。')
     $('footnote').textContent=t('Markham · Demo only. No real bookings, calls or texts.','万锦店 · 仅供体验，不会真的预约、打电话或发短信。')
     $('roles').setAttribute('aria-label',t('Choose a role','选择身份'))
     $('roles').innerHTML=Object.entries(roles).map(([id,name])=>`<a data-role="${id}" href="#${id}" ${role===id?'aria-current="page"':''}>${icon(id)}<span>${t(...name)}</span></a>`).join('')
@@ -108,19 +122,36 @@ function startPreview(){
     host.setAttribute('aria-label',t(...titles[role]))
     host.onclick=host.onchange=host.onsubmit=host.oninput=null
     host.replaceChildren()
-    if(role==='customer')snapshot=customerStudy(host,scene,scene==='menu'?'menu':'direct',true,en,shared,resume)
+    const files=scene==='manage'?['manage','manage-team','manage-services']:
+      role==='customer'||scene==='menu'?[]:['staff']
+    const ready=scene==='manage'?typeof manageSalon==='function'&&typeof manageServices==='function'&&typeof manageTeam==='function':typeof staffStudy==='function'
+    if(files.length&&!ready){
+      snapshot=undefined
+      host.innerHTML=`<p role="status" class="view-loading">${t('Loading…','加载中…')}</p>`
+      Promise.all(files.map(loadView)).then(()=>{
+        if(current===generation)draw(resume)
+      },()=>{
+        if(current!==generation)return
+        host.innerHTML=`<div class="view-loading">${t('Couldn’t load this view.','暂时无法加载。')} <button>${t('Try again','重试')}</button></div>`
+        host.querySelector('button').onclick=()=>draw(resume)
+      })
+      return
+    }
+    if(scene==='manage')snapshot=manageSalon(host,role,en,shared,resume)
+    else if(role==='customer')snapshot=customerStudy(host,scene,scene==='menu'?'menu':'direct',true,en,shared,resume)
     else if(role==='owner'&&scene==='menu')snapshot=customerStudy(host,scene,'reference',false,en,shared,resume)
     else if(role==='owner'&&scene==='shift')snapshot=shiftStudy(host,en,resume)
     else snapshot=staffStudy(host,role,scene,en,shared,resume)
   }
   function route(){
     let [r,s]=location.hash.slice(1).split('/')
-    if(role==='owner'&&scene==='normal'&&r==='owner'&&s==='menu')ownerBeforePrices=snapshot?.()
-    const restoreOwner=role==='owner'&&scene==='menu'&&r==='owner'&&(!s||s==='normal')
+    salonData.refresh()
+    if(role===r&&scene==='normal'&&['owner','desk'].includes(r)&&['menu','manage'].includes(s))beforeSettings=snapshot?.()
+    const restore=role===r&&['menu','manage'].includes(scene)&&(!s||s==='normal')
     role=Object.hasOwn(roles,r)?r:'customer'
     scene=Object.hasOwn(choices[role],s)?s:'normal'
-    draw(restoreOwner?ownerBeforePrices:undefined)
-    if(role!=='owner'||scene!=='menu')ownerBeforePrices=undefined
+    draw(restore?beforeSettings:undefined)
+    if(!['menu','manage'].includes(scene)||role!==beforeSettings?.role)beforeSettings=undefined
     window.scrollTo(0,0)
   }
   function go(r,s='normal'){
@@ -137,7 +168,7 @@ function startPreview(){
   }
   $('reset').onclick=()=>{
     Object.assign(shared,{status:'held',walkIn:null,ownerView:'calendar'})
-    ownerBeforePrices=undefined
+    beforeSettings=undefined
     route()
     $('reset').focus({preventScroll:true})
   }

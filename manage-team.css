@@ -1,0 +1,39 @@
+/* Keep the status action separate from opening the technician's hours. */
+.manage .mt-team{container-type:inline-size;font-variant-numeric:tabular-nums}
+.manage .mt-team .mg-error,.manage .mt-team .mg-check{scroll-margin-bottom:7em}
+.manage .mt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.55em;border-bottom:1px solid var(--line)}
+.manage .mt-row .mg-row{border:0;grid-column:1/-1}
+.manage .mt-row:has(.mt-clock) .mg-row{grid-column:1}
+.manage .mt-row .mt-clock{font-size:.9em;min-height:48px}
+.manage .mt-row .mt-clock[aria-expanded]{background:var(--mint);border-color:transparent;color:var(--ink)}
+.manage .mt-confirm{grid-column:1/-1;margin-bottom:.8em}
+.manage .mt-confirm p{margin:.3em 0 .65em}
+.manage .mt-confirm div,.manage .mt-read{display:flex;flex-wrap:wrap;gap:.5em;justify-content:space-between;align-items:center}
+.manage .mt-read{min-height:48px;border-bottom:1px solid var(--line)}
+.manage .mt-team h3{margin-top:1em}
+.manage .mt-week .mg-note{margin:.6em 0}
+.manage .mt-shift{display:grid;grid-template-columns:minmax(4.8em,1fr) repeat(2,minmax(0,1fr));gap:.5em;align-items:center}
+.manage .mt-shift.mg-muted{font-size:1em;margin-top:.65em}
+.manage .mt-shift[data-day]{padding:.3em 0;border-top:1px solid var(--line)}
+.manage .mt-shift .mg-check{min-height:48px;gap:.4em}
+.manage .mt-shift select{padding-inline:.5em}
+.manage .mt-shift select:disabled,.manage .mt-shift:has(input:checked)>span{display:none}
+.manage .mt-shift>span.mg-muted{grid-column:2/-1}
+.manage .mt-skills,.manage .mt-category{border-top:1px solid var(--line)}
+.manage .mt-skills summary{font-weight:630;line-height:1.4;padding:.85em 0;min-height:48px;cursor:pointer}
+.manage .mt-skills summary:focus-visible{outline:3px solid var(--wine);outline-offset:1px}
+.manage .mt-skills summary span{float:right;font-weight:500}
+.manage .mt-skills .mg-check{min-height:48px}
+.manage .mt-category .mg-check{padding-left:.75em}
+.manage .mt-category .mg-check:has([data-group]){font-weight:620}
+@container (max-width:25em){
+  .manage .mt-team .mt-week{padding-inline:0;border-inline:0}
+  .manage .mt-shift{column-gap:.25em;grid-template-columns:4.4em repeat(2,minmax(0,1fr))}
+  .manage .mt-shift select{padding-inline:.25em}
+}
+@container (max-width:18em){
+  .manage .mt-shift.mg-muted{display:none}
+  .manage .mt-shift{grid-template-columns:1fr 1fr}
+  .manage .mt-shift .mg-check{grid-column:1/-1;grid-row:1}
+  .manage .mt-shift>span.mg-muted{grid-column:2;grid-row:1;text-align:right;pointer-events:none}
+}
